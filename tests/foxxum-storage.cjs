@@ -1,0 +1,113 @@
+// Run with playwright-core and a local Chromium executable. All page requests are intercepted.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const root = path.resolve(__dirname, '..');
+const origin = 'https://foxxum.test';
+const types = { '.js':'application/javascript', '.css':'text/css', '.html':'text/html', '.png':'image/png', '.svg':'image/svg+xml', '.jpg':'image/jpeg' };
+
+async function run() {
+    const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH, chromiumSandbox:true });
+    try {
+        const context = await browser.newContext({ viewport:{ width:1280, height:720 } });
+        await context.route('**/*', async route => {
+            const url = new URL(route.request().url());
+            if (url.origin !== origin) return route.abort();
+            if (url.pathname === '/player_api.php') {
+                return route.fulfill({ json:url.searchParams.has('action') ? [] : {user_info:{auth:1,status:'Active'}} });
+            }
+            const file = path.resolve(root, '.' + url.pathname);
+            if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) return route.abort();
+            return route.fulfill({ path:file, contentType:types[path.extname(file)] });
+        });
+        const page = await context.newPage();
+        page.setDefaultTimeout(12000);
+        const errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        const ready = () => page.waitForFunction(() => window.state && state.ho227Started);
+        async function reload() { await page.reload(); await ready(); }
+        async function submit(name, choice) {
+            await page.evaluate(name => {
+                openForm(null);
+                Object.assign(state.form.values, {name, url:location.origin, user:'fixture-user', pass:'fixture-pass'});
+                saveForm(false);
+            }, name);
+            await page.locator('#modal-btns .btn').nth(choice).dispatchEvent('click');
+            await page.waitForFunction(() => !state.loadingOn && (state.screen !== 'form' || !!state.form.err));
+        }
+        const names = () => page.evaluate(() => state.sources.map(s => s.name));
+        await page.goto(origin + '/index.html');
+        await ready();
+        await submit('TV', 1);
+        await reload();
+        assert.deepEqual(await names(), ['TV']);
+        assert.equal(await page.evaluate(() => state.sources[0].type === 'xtream' &&
+            state.sources[0].user === 'fixture-user' && state.sources[0].pass === 'fixture-pass'), true);
+        await submit('Session', 0);
+        assert.deepEqual(await names(), ['TV','Session']);
+        await reload();
+        assert.deepEqual(await names(), ['TV']);
+        console.log('PASS persistent Xtream and session-only reload');
+
+        await page.evaluate(() => {
+            localStorage.removeItem(SOURCES_KEY);
+            const original = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(k,v) {
+                if (k === SOURCES_KEY) throw new Error('simulated quota');
+                return original.call(this,k,v);
+            };
+        });
+        await submit('Mirror', 1);
+        assert.equal(await page.evaluate(() => localStorage.getItem(SOURCES_KEY)), null);
+        await reload();
+        assert.deepEqual(await names(), ['TV','Mirror']);
+        console.log('PASS IndexedDB-only save and reload');
+
+        await page.evaluate(() => {
+            localStorage.removeItem(SOURCES_KEY);
+            Storage.prototype.setItem = function(){ throw new Error('simulated quota'); };
+            const tx = IDBDatabase.prototype.transaction;
+            IDBDatabase.prototype.transaction = function(stores,mode) {
+                const t = tx.call(this,stores,mode);
+                if (mode === 'readwrite') t.abort();
+                return t;
+            };
+        });
+        await submit('Failed', 1);
+        assert.deepEqual(await names(), ['TV','Mirror']);
+        assert.equal(await page.evaluate(() => !!state.form.err && state.form.values.name === 'Failed'), true);
+        await reload();
+        assert.deepEqual(await names(), ['TV','Mirror']);
+        console.log('PASS storage failure retains form and previous subscriptions');
+
+        await page.evaluate(() => {
+            localStorage.setItem(HOBrand.legacy + '.sources', localStorage.getItem(SOURCES_KEY));
+            localStorage.removeItem(SOURCES_KEY);
+            localStorage.setItem(HOBrand.legacy + '.settings', JSON.stringify({lang:'ar',engine:'ce',foxEngineBeta:true}));
+        });
+        await reload();
+        assert.deepEqual(await names(), ['TV','Mirror']);
+        assert.equal(await page.evaluate(() => S.get('lang') === 'ar' && S.get('engine') === 'ce'), true);
+        await submit('Upgrade', 1);
+        await reload();
+        assert.deepEqual(await names(), ['TV','Mirror','Upgrade']);
+        console.log('PASS upgrade retains sources, Arabic and CE preference');
+
+        await page.evaluate(() => {
+            HO228Radio.write([]);
+            HO228Radio.save('radio',{id:'r',url:'https://foxxum.test/radio'});
+            HO228Radio.save('quran',{id:'q',url:'https://foxxum.test/audio'},'fixture');
+            localStorage.setItem('unrelated.fixture','keep');
+        });
+        await Promise.all([page.waitForNavigation(), page.evaluate(() => foxErasePersonal())]);
+        await ready();
+        assert.deepEqual(await names(), []);
+        assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => /^ho228\./.test(k))), false);
+        assert.equal(await page.evaluate(() => localStorage.getItem('unrelated.fixture')), 'keep');
+        assert.equal(await page.evaluate(() => Store.get(HOBrand.mirror(SOURCES_KEY))), null);
+        assert.deepEqual(errors, []);
+        console.log('PASS radio, recitation and subscription erase with unrelated data preserved');
+    } finally { await browser.close(); }
+}
+run().catch(e => { console.error(e); process.exitCode = 1; });

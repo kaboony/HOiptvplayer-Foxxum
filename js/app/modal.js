@@ -49,7 +49,7 @@ var INSTANT = { setpin: 1, export: 1, import: 1, tmdb: 1, pair: 1 };
 
 function hashPin(p) {
     var h = 5381;
-    var s = 'lumora:' + p;
+    var s = HOBrand.legacy + ':' + p;
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return String(h);
 }
@@ -222,7 +222,7 @@ function parseBackup(raw) {
     if (raw.length > 5000000) return { error: 'Backup contains invalid data' };
     var o;
     try { o = JSON.parse(raw); } catch (e) { return { error: 'Backup is not valid JSON' }; }
-    if (!plain(o) || o.app !== 'lumora' || o.v !== 1) return { error: 'Backup was not made by HOiptvplayer' };
+    if (!plain(o) || (o.app !== HOBrand.name && o.app !== HOBrand.legacy) || o.v !== 1) return { error: 'Backup was not made by HOiptvplayer' };
     if (!Array.isArray(o.sources) || o.sources.length > 200) return { error: 'Backup contains an invalid source' };
     var seen = {};
     var sources = [];
@@ -310,7 +310,7 @@ function showBackup(mode) {
     $('backup-note').textContent = t('Backup contains your passwords. Keep it private.');
     $('backup-hint').textContent = t(mode === 'export' ? 'Scroll with ▲▼, press BACK to close' : 'OK: type or paste · GREEN: import · BACK: close');
     ta.readOnly = mode === 'export';
-    ta.value = mode === 'export' ? JSON.stringify({ app: 'lumora', v: 1, at: Date.now(), sources: state.sources, favorites: state.favorites, pos: state.pos, hist: state.hist, recent: state.recent, hidden: state.hidden, locked: state.locked, settings: S.exportable() }) : '';
+    ta.value = mode === 'export' ? JSON.stringify({ app: HOBrand.name, v: 1, at: Date.now(), sources: state.sources, favorites: state.favorites, pos: state.pos, hist: state.hist, recent: state.recent, hidden: state.hidden, locked: state.locked, settings: S.exportable() }) : '';
     $('backup').classList.remove('hidden');
     ta.scrollTop = 0;
 }

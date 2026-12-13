@@ -3,13 +3,13 @@
 
 
 /* ---------- phone link ---------- */
-var LINK_KEY = 'lumora.tvid';
+var LINK_KEY = HOBrand.prefix + 'tvid';
 var LINK_KEYS = {
     up: 38, down: 40, left: 37, right: 39, ok: 13, back: 10009, info: 457, stop: 413, playpause: 10252,
     rw: 412, ff: 417, chup: 427, chdown: 428, red: 403, green: 404, yellow: 405, blue: 406
 };
 var LAN_PORT = 8765;
-var CANDS_KEY = 'lumora.phoneips';
+var CANDS_KEY = HOBrand.prefix + 'phoneips';
 var link = { id: '', host: '', cands: [], epoch: '', ack: 0, fails: 0, backoff: 4000, up: false, phoneAt: 0, phoneName: '', myIp: '', hb: null, rt: null, lastSend: 0, sendT: null, open: false, tok: 0, fresh: false };
 
 function newTvId() {
@@ -111,12 +111,12 @@ function lanProbe(ips, tok, cb) {
         while (active < (link.open ? 24 : 8) && idx < ips.length) {
             (function (ip) {
                 active++;
-                lanReq('GET', 'http://' + ip + ':' + LAN_PORT + '/lumora/ping?tv=' + q, null, 1500, function (ok, text) {
+                lanReq('GET', 'http://' + ip + ':' + LAN_PORT + '/' + HOBrand.legacy + '/ping?tv=' + q, null, 1500, function (ok, text) {
                     active--;
                     if (ok) {
                         var o = null;
                         try { o = JSON.parse(text); } catch (e) { }
-                        if (o && o.lumora && o.phone) {
+                        if (o && o[HOBrand.legacy] && o.phone) {
                             found.push({ ip: ip, known: !!o.known });
                             if (o.known) { finish(); return; }
                         }
@@ -211,7 +211,7 @@ function linkLost(tok) {
 
 function linkSync(tok) {
     if (tok !== link.tok || !link.host) return;
-    var url = 'http://' + link.host + ':' + LAN_PORT + '/lumora/sync?tv=' + encodeURIComponent(linkRawId()) + '&ack=' + link.ack + '&ep=' + encodeURIComponent(link.epoch);
+    var url = 'http://' + link.host + ':' + LAN_PORT + '/' + HOBrand.legacy + '/sync?tv=' + encodeURIComponent(linkRawId()) + '&ack=' + link.ack + '&ep=' + encodeURIComponent(link.epoch);
     link.lastSend = Date.now();
     lanReq('POST', url, JSON.stringify(linkStatus()), 15000, function (ok, text) {
         if (tok !== link.tok) return;
@@ -252,7 +252,7 @@ function linkSync(tok) {
 
 function linkHandle(m) {
     if (!m || typeof m !== 'object') return;
-    if (!m.lumora) {
+    if (!m[HOBrand.legacy]) {
         if (m.type && m.url) linkSource(m);
         return;
     }
@@ -370,7 +370,8 @@ function closeCast() {
 
 function linkStatus() {
     var it = state.screen === 'player' ? curItem() : null;
-    var o = { lumora: 1, op: 'status', id: link.id, name: 'HOiptvplayer TV', ver: CFG.VERSION, ts: Date.now(), state: 'idle' };
+    var o = { op: 'status', id: link.id, name: 'HOiptvplayer TV', ver: CFG.VERSION, ts: Date.now(), state: 'idle' };
+    o[HOBrand.legacy] = 1;
     if (it) {
         o.title = it.name;
         o.kind = it.kind;
@@ -385,7 +386,7 @@ function linkSend(op) {
     if (op) o.op = op;
     link.lastSend = Date.now();
     if (!link.host) return;
-    lanReq('POST', 'http://' + link.host + ':' + LAN_PORT + '/lumora/status?tv=' + encodeURIComponent(linkRawId()), JSON.stringify(o), 5000, function () { });
+    lanReq('POST', 'http://' + link.host + ':' + LAN_PORT + '/' + HOBrand.legacy + '/status?tv=' + encodeURIComponent(linkRawId()), JSON.stringify(o), 5000, function () { });
 }
 
 function linkSoon() {
@@ -397,7 +398,7 @@ function linkSoon() {
 function renderLink() {
     $('link-id').textContent = link.id;
     if (link.qrFor !== link.id) {
-        try { QR.draw($('link-qr'), 'lumora://pair?t=lumora-' + link.id.replace(/-/g, '')); link.qrFor = link.id; } catch (e) { }
+        try { QR.draw($('link-qr'), HOBrand.legacy + '://pair?t=' + HOBrand.legacy + '-' + link.id.replace(/-/g, '')); link.qrFor = link.id; } catch (e) { }
     }
     var ok = !!link.phoneAt;
     var st = $('link-state');

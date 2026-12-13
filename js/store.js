@@ -15,7 +15,7 @@ var Store = (function () {
             var settled = false;
             function fin(db) { if (!settled) { settled = true; resolve(db); } }
             try {
-                var rq = window.indexedDB.open('lumora', 1);
+                var rq = window.indexedDB.open(HOBrand.legacy, 1);
                 rq.onupgradeneeded = function () {
                     if (!rq.result.objectStoreNames.contains('kv')) rq.result.createObjectStore('kv');
                 };
@@ -91,10 +91,14 @@ var Store = (function () {
         });
     }
 
+    function setConfirmed(key, value) {
+        return writeOk(function (st) { st.put(value, key); });
+    }
+
     function set(key, value) {
         mem[key] = value;
         // The memory copy is dropped only after IndexedDB confirmed the write; on failure it stays so data isn't lost.
-        return writeOk(function (st) { st.put(value, key); }).then(function (ok) {
+        return setConfirmed(key, value).then(function (ok) {
             if (ok) delete mem[key];
         });
     }
@@ -255,7 +259,7 @@ var Store = (function () {
     }
 
     return {
-        get: get, getMany: getMany, set: set, del: del, delPrefix: delPrefix, clear: clear,
+        setConfirmed: setConfirmed, get: get, getMany: getMany, set: set, del: del, delPrefix: delPrefix, clear: clear,
         getTTL: getTTL, setTTL: setTTL, ageOf: ageOf, cached: cached, purgeExpired: purgeExpired, trimPrefix: trimPrefix
     };
 })();

@@ -260,7 +260,6 @@ function foxVerifyForm(src,asNew) {
     showLoading(true, 'Verifying account…');
     verifySource(src).then(function () {
         if (state.screen !== 'form' || tok !== state.testTok) return;
-        showLoading(false);
         commitForm(src, asNew);
     }).catch(function (err) {
         if (state.screen !== 'form' || tok !== state.testTok) return;
@@ -278,15 +277,38 @@ function commitForm(src, asNew) {
         var base = src.name, n = 2;
         while (taken.indexOf(src.name) >= 0) src.name = base + ' (' + (n++) + ')';
     }
-    forgetAll(src.id);
-    clearCache(src.id);
-    var idx = state.sources.findIndex(function (s) { return s.id === src.id; });
-    if (idx >= 0) state.sources[idx] = src;
-    else state.sources.push(src);
-    writeJSON(SOURCES_KEY, state.sources);
-    try{localStorage.removeItem('ho227.updated:'+src.id);if(state.sources.length===1)localStorage.setItem(LAST_KEY,src.id);}catch(e){}
-    state.si = idx >= 0 ? idx : state.sources.length - 1;
-    if(foxPrivateSession){state.form=null;openSource(src,true);toast(hoL('مصدر مؤقت حتى إعادة التحميل','Session source added (until reload)'));}else{goHome();toast(t('Source saved'));}
+    var form = state.form;
+    var sources = state.sources.slice();
+    var idx = sources.findIndex(function (s) { return s.id === src.id; });
+    if (idx < 0) idx = sources.length;
+    sources[idx] = src;
+    form.saving = true;
+    showLoading(true, hoL('جارٍ حفظ المصدر…','Saving source…'));
+    return persistSources(sources).then(function (ok) {
+        form.saving = false;
+        showLoading(false);
+        if (!ok) {
+            formFail('', hoL('تعذّر حفظ المصدر على التلفزيون. بقيت بيانات النموذج لإعادة المحاولة.',
+                'Could not save on this TV. Your entries are available to retry.'));
+            return;
+        }
+        state.sources = sources;
+        state.si = idx;
+        forgetAll(src.id);
+        clearCache(src.id);
+        try {
+            localStorage.removeItem('ho227.updated:' + src.id);
+            if (!foxPrivateSession && sources.length === 1) localStorage.setItem(LAST_KEY, src.id);
+        } catch (e) {}
+        if (foxPrivateSession) {
+            state.form = null;
+            openSource(src, true);
+            toast(hoL('مصدر مؤقت حتى إعادة التحميل','Session source added (until reload)'));
+        } else {
+            goHome();
+            toast(hoL('تم حفظ المصدر على التلفزيون','Source saved on this TV'));
+        }
+    });
 }
 
 function pad2date(sec) {
@@ -294,6 +316,7 @@ function pad2date(sec) {
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 }
 function onFormKey(k) {
+    if (state.form && state.form.saving) return;
     if (state.loadingOn) {
         if (k === KEY.BACK || k === KEY.BACK_ALT) {
             state.testTok = (state.testTok || 0) + 1;

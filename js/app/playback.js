@@ -62,6 +62,7 @@ function tune(i, immediate) {
     state.retries = 0;
     state.quietN = 0;
     state.resumeAt = 0;
+    state.networkRetrySelection = null;
     state.foxVodAlternate = ''; state.foxVodTried = false; state.foxVodUrl = '';
     state.healthy = false;
     state.quiet = false;
@@ -97,7 +98,7 @@ function tune(i, immediate) {
     }
 }
 
-function startStream() {
+function startStream(retry) {
     if (state.screen !== 'player') return;
     var token = ++state.streamToken;
     var it = curItem();
@@ -118,11 +119,11 @@ function startStream() {
         state.playSpeed = 1; state.subDelay = 0;
         try { Player.setSpeed(1); Player.setSubDelay(0); Player.setSubSize(readJSON(SUBSIZE_KEY, 0) || 0); } catch (e) { }
         try { Player.noteResolve(Date.now() - tResolve); } catch (e) { }
-        Player.play(url, { start: start, live: !isVod(it) && !cu, ua: it.ua, referer: it.referer, smartId: JSON.stringify([state.source && state.source.id, it.kind, it.key || it.url || url, cu ? "catchup" : "normal"]) });
+        Player.play(url, { retry: retry, start: start, live: !isVod(it) && !cu, ua: it.ua, referer: it.referer, smartId: JSON.stringify([state.source && state.source.id, it.kind, it.key || it.url || url, cu ? "catchup" : "normal"]) });
     }).catch(function (err) {
         if (token !== state.streamToken) return;
         // Never log provider URLs or raw errors.
-        handleError(err);
+        handleError(err, retry);
     });
 }
 
@@ -747,13 +748,17 @@ function handleStall(err) {
     handleError(err || 'stalled');
 }
 
-function handleError(err) {
+function handleError(err, retry) {
     if (state.screen !== 'player') { if (state.bg) bgRecover(); return; }
     // Do not log raw errors or provider URLs.
     state.lastErr = err && err.kind ? String(err.kind).replace(/[^a-z-]/gi,'').slice(0,30) : 'playback error';
     var it = curItem();
     var msg = (err && err.kind && err.message) ? errText(err) : t('Unavailable');
     var msgClean = msg;
+    if (err && (err.kind === 'network' || err.kind === 'timeout')) {
+        retry = retry || Player.retrySelection() || state.networkRetrySelection;
+    }
+    state.networkRetrySelection = retry || null;
     if(isVod(it)&&err&&!err.trial&&(err.kind==='unsupported'||(it.kind==='ep'&&(err.kind==='media'||err.kind==='network')))&&state.source&&state.source.type==='xtream'&&!it.direct&&!state.foxVodTried){
         state.foxVodTried=true;
         var tok=state.streamToken, src=state.source, original=state.foxVodUrl;
@@ -762,9 +767,9 @@ function handleError(err) {
         rcPaint('connect',t('Connecting…'),hoL('التحقق من صيغة المزود','Checking provider format'),null);
         Xtream.vodAlternate(src,it,original).then(function(url){
             if(state.screen!=='player'||state.streamToken!==tok||state.source!==src||curItem()!==it)return;
-            if(url&&url!==original){state.foxVodAlternate=url;startStream();}
-            else handleError(err);
-        },function(){if(state.screen==='player'&&state.streamToken===tok&&curItem()===it)handleError(err);});
+            if(url&&url!==original){state.foxVodAlternate=url;startStream(retry);}
+            else handleError(err, retry);
+        },function(){if(state.screen==='player'&&state.streamToken===tok&&curItem()===it)handleError(err, retry);});
         return;
     }
     if(isVod(it)&&err&&!err.trial&&err.kind==='unsupported'){
@@ -812,7 +817,7 @@ function handleError(err) {
         setInfoState(t('Reconnecting ({a}/{b})…', { a: state.retries, b: limit }));
         var delay = state.retries === 1 ? CFG.FAST_RETRY_MS : Player.backoffDelay(state.retries);
         rcReconnect(t('Reconnecting ({a}/{b})…', { a: state.retries, b: limit }), delay, false);
-        state.retryTimer = setTimeout(startStream, delay);
+        state.retryTimer = setTimeout(function () { startStream(retry); }, delay);
     } else {
         Player.stop();
         setInfoState(msg);
@@ -828,7 +833,8 @@ function onOnline() {
     state.quiet = false;
     setInfoState(t('Connecting…'));
     showInfo();
-    state.retryTimer = setTimeout(startStream, 400);
+    var retry = Player.retrySelection() || state.networkRetrySelection;
+    state.retryTimer = setTimeout(function () { startStream(retry); }, 400);
 }
 
 function onOffline() {
@@ -954,7 +960,7 @@ function retryNow() {
     state.quietN = 0;
     state.healthy = false;
     setInfoState(t('Connecting…'));
-    startStream();
+    startStream(Player.retrySelection() || state.networkRetrySelection);
 }
 
 function watchdog() {

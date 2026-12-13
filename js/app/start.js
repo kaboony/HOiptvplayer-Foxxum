@@ -1,8 +1,7 @@
 /* HOiptvplayer — Startup: load sources, splash and init(). */
 'use strict';
 
-function loadSources() {
-    var list = readJSON(SOURCES_KEY, []);
+function loadSources(list) {
     try {
         if (false && !localStorage.getItem('ho2.migrated')) {
             var old = JSON.parse(localStorage.getItem('mdx_playlists') || '[]');
@@ -30,10 +29,10 @@ function hideSplash() {
     setTimeout(function () { sp.parentNode && sp.parentNode.removeChild(sp); }, 600);
 }
 
-function init() {
+function init(sources) {
     purgeLegacy();
     startBgTimers();
-    state.sources = loadSources();
+    state.sources = loadSources(sources);
     state.hidden = readJSON(HID_KEY, {}) || {};
     state.favorites = readJSON(FAV_KEY, {});
     state.pos = readJSON(POS_KEY, {});
@@ -103,4 +102,13 @@ function ho227FinishStartup() {
     window.ho227StartSplash(finish);
 }
 
-init();
+
+var savedSources = readJSON(SOURCES_KEY, null);
+if (Array.isArray(savedSources)) {
+    init(savedSources);
+} else {
+    Store.get(HOBrand.mirror(SOURCES_KEY)).then(function (sources) {
+        if (Array.isArray(sources)) writeLocal(SOURCES_KEY, sources);
+        init(Array.isArray(sources) ? sources : []);
+    });
+}

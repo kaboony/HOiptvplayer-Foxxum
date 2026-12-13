@@ -1,0 +1,6 @@
+HOiptvplayer Foxxum 0.2.3 Beta
+Save on this TV confirms persistent source storage. Failed saves keep the form available for retry.
+IndexedDB-only sources are restored before startup navigation. Session only stays temporary.
+Erase all data includes radio catalogs and last-played radio and recitation records.
+HOiptvplayer branding retains compatibility with installed storage, PINs and backups.
+Theme compilation generates the 18 Foxxum themes without a written Mushaf dependency.

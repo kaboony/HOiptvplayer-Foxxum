@@ -6,19 +6,19 @@ var foxPrivateSession = false, foxSessionData = {};
 var S = Settings;
 var t = I18n.t;
 var ROWS = 9;
-var SOURCES_KEY = 'lumora.sources';
-var LAST_KEY = 'lumora.last';
-var FAV_KEY = 'lumora.favs';
-var HID_KEY = 'lumora.hidden';
-var POS_KEY = 'lumora.pos';
-var HIST_KEY = 'lumora.hist';
-var RECENT_KEY = 'lumora.recent';
-var WATCH_KEY = 'lumora.watched';
-var SUBSIZE_KEY = 'lumora.subsize';
-var PIN_KEY = 'lumora.pin';
-var LOCK_KEY = 'lumora.locked';
-var COUNT_KEY = 'lumora.counts.';
-var CACHE_KEY = 'lumora.c.';
+var SOURCES_KEY = HOBrand.prefix + 'sources';
+var LAST_KEY = HOBrand.prefix + 'last';
+var FAV_KEY = HOBrand.prefix + 'favs';
+var HID_KEY = HOBrand.prefix + 'hidden';
+var POS_KEY = HOBrand.prefix + 'pos';
+var HIST_KEY = HOBrand.prefix + 'hist';
+var RECENT_KEY = HOBrand.prefix + 'recent';
+var WATCH_KEY = HOBrand.prefix + 'watched';
+var SUBSIZE_KEY = HOBrand.prefix + 'subsize';
+var PIN_KEY = HOBrand.prefix + 'pin';
+var LOCK_KEY = HOBrand.prefix + 'locked';
+var COUNT_KEY = HOBrand.prefix + 'counts.';
+var CACHE_KEY = HOBrand.prefix + 'c.';
 var EPG_TTL = 300000;
 var MIRROR = {};
 MIRROR[SOURCES_KEY] = 1; MIRROR[FAV_KEY] = 1; MIRROR[POS_KEY] = 1; MIRROR[HIST_KEY] = 1; MIRROR[RECENT_KEY] = 1; MIRROR[WATCH_KEY] = 1; MIRROR[PIN_KEY] = 1; MIRROR[LOCK_KEY] = 1;
@@ -137,30 +137,46 @@ function purgeLegacy() {
     } catch (e) { }
 }
 
-function writeJSON(key, value) {
-    if (foxPrivateSession) { try { foxSessionData[key]=JSON.parse(JSON.stringify(value)); } catch(e) { return false; } return true; }
+function writeLocal(key, value) {
     var str;
     try { str = JSON.stringify(value); } catch (e) { return false; }
     try { localStorage.setItem(key, str); } catch (e) {
         purgeLegacy();
-        try { localStorage.setItem(key, str); } catch (e2) { }
+        try { localStorage.setItem(key, str); } catch (retryError) { return false; }
     }
-    if (MIRROR[key]) Store.set('j:' + key, value);
     return true;
+}
+
+function writeJSON(key, value) {
+    if (foxPrivateSession) { try { foxSessionData[key]=JSON.parse(JSON.stringify(value)); } catch(e) { return false; } return true; }
+    var ok = writeLocal(key, value);
+    if (MIRROR[key]) Store.set(HOBrand.mirror(key), value);
+    return ok;
+}
+
+// Startup reads localStorage first. Do not confirm an IDB-only update that an older local list would hide.
+function persistSources(sources) {
+    if (foxPrivateSession) return Promise.resolve(writeJSON(SOURCES_KEY, sources));
+    var localOK = writeLocal(SOURCES_KEY, sources);
+    if (!localOK) {
+        try { if (localStorage.getItem(SOURCES_KEY) !== null) return Promise.resolve(false); }
+        catch (e) { return Promise.resolve(false); }
+    }
+    return Store.setConfirmed(HOBrand.mirror(SOURCES_KEY), sources).then(function (dbOK) {
+        return localOK || dbOK;
+    });
 }
 
 function restoreMirrors() {
     Object.keys(MIRROR).forEach(function (key) {
+        if (key === SOURCES_KEY) return; // Loaded before the first screen.
         var has = null;
         try { has = localStorage.getItem(key); } catch (e) { }
         if (has !== null) return;
-        Store.get('j:' + key).then(function (v) {
+        Store.get(HOBrand.mirror(key)).then(function (v) {
             if (v === null || typeof v !== 'object') return;
             try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { }
-            if (key === SOURCES_KEY && Array.isArray(v) && !state.sources.length) {
-                state.sources = v;
-                if (state.screen === 'home' || (state.screen === 'hub' && !state.source)) renderHome();
-            } else if (key === FAV_KEY && !Array.isArray(v)) state.favorites = v;
+            if (key === FAV_KEY && !Array.isArray(v)) state.favorites = v;
             else if (key === POS_KEY && !Array.isArray(v)) state.pos = v;
             else if (key === HIST_KEY && !Array.isArray(v)) state.hist = v;
             else if (key === RECENT_KEY && !Array.isArray(v)) state.recent = v;

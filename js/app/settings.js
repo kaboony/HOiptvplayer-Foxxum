@@ -266,7 +266,7 @@ function eraseAll() {
     try {
         for (var i = 0; i < localStorage.length; i++) {
             var k = localStorage.key(i);
-            if (k && k.indexOf('lumora.') === 0) keys.push(k);
+            if (k && k.indexOf(HOBrand.prefix) === 0) keys.push(k);
         }
         keys.forEach(function (k) { localStorage.removeItem(k); });
     } catch (e) { }

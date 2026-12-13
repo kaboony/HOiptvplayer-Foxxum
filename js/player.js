@@ -203,7 +203,6 @@ var Player = (function () {
         }
         return kbps;
     }
-    var checkTimer = null;
 
     var HAS_MSE = !!(window.MediaSource || window.WebKitMediaSource);
     var NATIVE_HLS = false;
@@ -474,7 +473,7 @@ var Player = (function () {
         var token = current, et=engineTok;
         stallTimer = setTimeout(function () {
             if (!current || current !== token || et!==engineTok) return;
-            if (pref==='auto' && !attemptStarted && otherEngine(true)) { fail('timeout','startup timeout',et); return; }
+            if (engineName === 'native') { fail('timeout', 'native playback timeout', et); return; }
             if (engineName === 'avplay' && !playing && otherEngine(true)) { fail('unsupported', 'avplay timeout', engineTok); return; }
             h.stall(mkErr('timeout'));
         }, ms);
@@ -524,7 +523,6 @@ var Player = (function () {
         if (!auto && smartEnabled()) HOSmart229.forget(smartKey);
         if (engineName && engineName!==alt) failedEng[engineName] = true;
         if (requested) {failedEng={}; avoid=''; manualTrial=true;}
-        clearTimeout(checkTimer);
         teardown();
         chainIdx = chain.indexOf(alt);
         startPos = pos;
@@ -532,21 +530,14 @@ var Player = (function () {
         return alt;
     }
 
-    function bufStart() { bufOn = true; noteRebuffer(); arm(stallMs()); h.buffering(true); }
-    function scheduleCheck() {
-        var nativeVod = engineName === 'native' && !currentLive && detect(current).type !== 'audio';
-        if (!previewMode && !nativeVod) return;
-        clearTimeout(checkTimer);
-        var tok = engineTok, before = smartPosition();
-        checkTimer = setTimeout(function () {
-            if (tok !== engineTok || !current) return;
-            var i = ctl.streamInfo();
-            if (i.w > 0 || smartPosition() - before > 500) return;
-            if (otherEngine(true)) switchEngine(true);
-        }, 3000);
+    function bufStart() {
+        if (bufOn) return;
+        bufOn = true;
+        noteRebuffer();
+        if (attemptStarted || engineName !== 'native') arm(stallMs());
+        h.buffering(true);
     }
-
-    function bufEnd() { attemptStarted=true; if (!tm.first && tm.t0) tm.first = Date.now(); bufOn = false; clearTimeout(nativeTimer); playing = true; smartSchedule(); soft = 0; mediaFix = 0; disarm(); applyAspect(); scheduleCheck(); h.buffering(false); }
+    function bufEnd() { attemptStarted=true; if (!tm.first && tm.t0) tm.first = Date.now(); bufOn = false; clearTimeout(nativeTimer); playing = true; smartSchedule(); soft = 0; mediaFix = 0; disarm(); applyAspect(); h.buffering(false); }
 
     function classifyAv(e) {
         var s = String((e && (e.name || e.message)) || e || '');
@@ -578,7 +569,7 @@ var Player = (function () {
     function teardown() {
         stopLivePoll();
         ++engineTok; clearTimeout(smartTimer); smartTimer=null;
-        clearTimeout(checkTimer); clearTimeout(seekTimer); clearTimeout(verifyTimer); clearTimeout(aspectTimer); seekTarget=null;
+        clearTimeout(seekTimer); clearTimeout(verifyTimer); clearTimeout(aspectTimer); seekTarget=null;
         disarm();
         clearTimeout(nativeTimer);
         bufOn = false;
@@ -639,7 +630,8 @@ var Player = (function () {
         if (experimental(engineName) || (!currentLive && engineName === "native")) { if (vodFailedTok === engineTok) return; vodFailedTok = engineTok; clearTimeout(nativeTimer); }
         var startup = !attemptStarted;
         // Once actual progress was observed, temporary buffering/network failures do not change engine.
-        var fallback = kind === 'unsupported' || (startup && (kind === 'timeout' || kind === 'media'));
+        if (window.navigator && window.navigator.onLine === false) kind = 'network';
+        var fallback = kind === 'unsupported' || (startup && kind === 'media');
         playing=false; stopLivePoll(); clearTimeout(smartTimer); smartTimer=null;
         disarm();
         clearTimeout(softTimer);
@@ -774,7 +766,7 @@ var Player = (function () {
             p.catch(function (e) {
                 if (tok !== engineTok || !e) return;
                 if (e.name === 'NotSupportedError') fail('unsupported', e, tok);
-                else if (e.name !== 'AbortError' && e.name !== 'NotAllowedError') fail('media', e, tok);
+                else if (e.name !== 'AbortError' && e.name !== 'NotAllowedError') fail('network', e, tok);
             });
         }
     }
@@ -946,6 +938,11 @@ var Player = (function () {
         });
     }
 
+    function retrySelection() {
+        if (!current || !engineName) return null;
+        return { key: smartKey, engine: engineName, manual: manualTrial };
+    }
+
     function startEngine() {
         var tok = ++engineTok;
         var name = chain[chainIdx];
@@ -1016,7 +1013,8 @@ var Player = (function () {
         vh.onerror = function () {
             if (engineName !== 'native' || !current) return;
             var c = video.error && video.error.code;
-            fail(c === 4 ? 'unsupported' : (c === 2 ? 'network' : 'media'), c, engineTok);
+            if (c === 1) return; // MEDIA_ERR_ABORTED is not a decoder failure.
+            fail(c === 4 ? 'unsupported' : (c === 3 ? 'media' : 'network'), c, engineTok);
         };
         vh.onended = function () { if (engineName !== 'avplay' && current) { disarm(); h.ended(); } };
         vh.onprogress = function () {
@@ -1041,7 +1039,6 @@ var Player = (function () {
         pendingStart = 0;
         startPos = 0;
         clearTimeout(seekTimer);
-        clearTimeout(checkTimer);
         clearTimeout(verifyTimer);
         lastSeek = null;
         meas.kbps = 0; meas.at = 0;
@@ -1083,6 +1080,11 @@ var Player = (function () {
         if(smartEnabled()) HOSmart229.migrate(smartKey,det.type+":"+HOSmart229.hash(current.split("#")[0]),smartFmt);
         chain = buildChain(det, currentLive);
         chainIdx = 0;
+        var retry = opts.retry;
+        if (retry && retry.key === smartKey && (pref === 'auto' || retry.manual) && chain.indexOf(retry.engine) >= 0) {
+            chainIdx = chain.indexOf(retry.engine);
+            manualTrial = retry.manual;
+        }
         soft = 0;
         mediaFix = 0;
         arm(currentLive ? connectMs() : Math.max(connectMs(), 45000));
@@ -1117,7 +1119,6 @@ var Player = (function () {
         if (!current) return false;
         var pos = 0;
         try { pos = !currentLive ? ctl.position() : 0; } catch (e) { }
-        clearTimeout(checkTimer);
         teardown();
         if (pos > 0) startPos = pos;
         startEngine();
@@ -1179,7 +1180,7 @@ var Player = (function () {
     return {
         diag: diag, noteResolve: noteResolve, setPreview: setPreview, init: init, play: play, stop: stop, release: release,
         position: position, speed: speed, setAspect: setAspect, setRect: setRect, setProfile: setProfile,
-        setEngine: setEngine, avoidEngine: avoidEngine, detect: detect, backoffDelay: backoffDelay, engine: engine,
+        setEngine: setEngine, retrySelection: retrySelection, avoidEngine: avoidEngine, detect: detect, backoffDelay: backoffDelay, engine: engine,
         switchEngine: function () { return switchEngine(false); }, otherEngine: otherEngine, chooseEngine:chooseEngine, availableEngines:availableEngines,
         smartDiagnostic:smartDiagnostic, confirmSmart:confirmSmart, forgetSmart:forgetSmart,
         setSpeed: function(v){return engineName!=='ce'&&ctl.setSpeed(v);}, setSubDelay: function(v){return engineName!=='ce'&&ctl.setSubDelay(v);}, setSubSize: function(v){return engineName!=='ce'&&ctl.setSubSize(v);},

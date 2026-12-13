@@ -1,7 +1,7 @@
-/* Foxxum 0.2.2: compatibility bridge for original RC9 app. */
+/* Foxxum 0.2.4: compatibility bridge for original RC9 app. */
 (function(){
  var root=document.documentElement;
- function theme(){var th=root.getAttribute('data-theme')||'midnightgold';if(!THEME_META[th])th='midnightgold';var l=document.getElementById('foxxum-theme'),url='css/foxxum/'+th+'.css?v=022';if(l.getAttribute('href')!==url)l.setAttribute('href',url);}
+ function theme(){var th=root.getAttribute('data-theme')||'midnightgold';if(!THEME_META[th])th='midnightgold';var l=document.getElementById('foxxum-theme'),url='css/foxxum/'+th+'.css?v=024';if(l.getAttribute('href')!==url)l.setAttribute('href',url);}
  var old=applyAppearance;applyAppearance=function(){old();theme();};theme();
  var defs=settingDefs;settingDefs=function(){return defs().filter(function(d){return ['overlayAlpha','cardAlpha','pageAlpha','userAgent','keepAwake','liveGrid'].indexOf(d.k)<0&&['pair','export','import'].indexOf(d.a)<0;});};
  openQr=function(){toast(hoL('الإضافة بالريموت في هذه النسخة','Use manual remote entry in this build'));};
@@ -16,10 +16,10 @@
 function foxErasePersonal(){
  var keys=[], failed=false;
  try {Player.release();stopBg();}catch(e){}
- foxPrivateSession=true;foxSessionData={};
+ window.foxErasing=true;foxPrivateSession=true;foxSessionData={};
  state.streamToken++;state.testTok=(state.testTok||0)+1;
  ['cat','epg','epgx','guide','detail','resolve','test'].forEach(function(k){try{Net.cancel(k);}catch(e){}});
  try{Net.clear();}catch(e){}
- try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&(/^(lumora\.|ho\.|ho227\.|mdx_)/.test(k)||k==='ho2.migrated'))keys.push(k);}keys.forEach(function(k){localStorage.removeItem(k);});localStorage.setItem('ho2.migrated','1');}catch(e){failed=true;}
- Store.clear().then(function(ok){if(!ok||failed){toast(hoL('تعذر تأكيد المسح الكامل؛ امسح بيانات المتصفح','Could not confirm full erase; clear TV browser data'),true);return;}location.reload();});
+ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&(k.indexOf(HOBrand.name+'.')===0||k.indexOf(HOBrand.legacy+'.')===0||/^(ho\.|ho227\.|ho228\.|mdx_)/.test(k)||k==='ho2.migrated'))keys.push(k);}keys.forEach(function(k){localStorage.removeItem(k);});localStorage.setItem('ho2.migrated','1');}catch(e){failed=true;}
+ Store.clear().then(function(ok){if(!ok||failed){window.foxErasing=false;toast(hoL('تعذر تأكيد المسح الكامل؛ امسح بيانات المتصفح','Could not confirm full erase; clear TV browser data'),true);return;}location.reload();});
 }

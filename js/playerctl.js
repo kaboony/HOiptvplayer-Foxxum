@@ -1,4 +1,4 @@
-/* Lumora — Player controls: pause, seek, tracks, qualities, stream info.
+/* HOiptvplayer — Player controls: pause, seek, tracks, qualities, stream info.
    Split out of player.js. Player.js calls PlayerCtlBridge(ctx) once with a
    context object exposing the engine state, and merges the returned API into
    its public interface. */

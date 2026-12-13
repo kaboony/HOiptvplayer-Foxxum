@@ -1,3 +1,20 @@
+/* Keep existing TV storage, PINs and companion protocol identifiers readable. */
+var HOBrand = (function () {
+  var name = 'HOiptvplayer', legacy = 'lumora';
+  var prefix = name + '.';
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      if ((localStorage.key(i) || '').indexOf(legacy + '.') === 0) {
+        prefix = legacy + '.';
+        break;
+      }
+    }
+  } catch (e) {}
+  // IndexedDB names cannot be renamed in place. Keep the database and its mirror keys stable.
+  function mirror(key) { return 'j:' + legacy + '.' + key.slice(prefix.length); }
+  return {name:name, legacy:legacy, prefix:prefix, mirror:mirror};
+})();
+
 /* Compatibility for older TV engines (LG webOS 3–5 = Chrome 38–68, Samsung Tizen 4 = Chrome 56).
    Each feature is added only when the engine lacks it, so newer TVs are untouched.
    Based on the old-LG fixes by Kerolosashraf7 (github.com/mdluex/mdluex-iptv/issues/1 and /3). */

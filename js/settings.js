@@ -1,7 +1,7 @@
 var Settings = (function () {
     'use strict';
 
-    var KEY = 'lumora.settings';
+    var KEY = HOBrand.prefix + 'settings';
 
     function detectLang() {
         try {

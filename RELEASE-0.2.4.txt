@@ -1,0 +1,4 @@
+HOiptvplayer Foxxum 0.2.4 Beta
+Auto Smart keeps the active engine during buffering, slow startup and network recovery.
+Unsupported formats and startup decoder errors retain automatic fallback. Manual engine choices remain available.
+No storage format change. Existing TV subscriptions, PINs and themes retain compatibility.
