@@ -219,7 +219,7 @@ function openQuick() {
     if (sc === 'hub' || sc === 'home') openSettings();
 }
 
-function hoRC3EngineLabel(name){return ({avplay:'Samsung AVPlay',native:'HTML5',ce:'CE-HTML / OIPF',mse:'MSE fMP4',hls:'Hls.js',mpegts:'mpegts.js',dash:'dash.js'})[name]||'—';}
+function hoRC3EngineLabel(name){return ({avplay:'Samsung AVPlay',native:'HTML5',ce:'CE-HTML / OIPF',hls:'Hls.js',mpegts:'mpegts.js',dash:'dash.js'})[name]||'—';}
 function hoRC3BeforeSwitch(){clearTimeout(state.retryTimer);state.quiet=false;state.retries=0;state.wdPos=-1;state.wdMoved=false;state.wdAt=Date.now();state.paused=false;setPauseUI(false,true);}
 function hoRC3OpenEngine(){
  var item=curItem(), choices=Player.availableEngines(), current=Player.engine();

@@ -807,9 +807,6 @@ function handleError(err) {
         state.tipShown = true;
         toast(t('Weak connection? Try Settings → Buffer size → Weak network'), true);
     }
-    if (state.retries === 2 && !isVod(it) && S.get('engine') === 'auto') {
-        try { if (Player.avoidEngine(Player.engine())) toast(t('Trying another player engine…')); } catch (e2) { }
-    }
     if (state.retries < limit) {
         state.retries++;
         setInfoState(t('Reconnecting ({a}/{b})…', { a: state.retries, b: limit }));
@@ -978,6 +975,6 @@ function watchdog() {
     if (Date.now() - state.wdAt > limit) {
         state.wdAt = Date.now();
         state.wdMoved = false;
-        handleError(Player.engine()==='mse'?{kind:'timeout',message:'Stream timed out',trial:'mse',detail:'MSE playback timeout',fatal:true}:{ kind: 'timeout', message: 'Stream timed out', raw: 'frozen' });
+        handleError({ kind: 'timeout', message: 'Stream timed out', raw: 'frozen' });
     }
 }

@@ -61,7 +61,7 @@ var Settings = (function () {
         if (!saved.foxEngineBeta) data.engine='html5';
     }
 
-    function normalizeEngine(){if(['html5','auto','ce','mse'].indexOf(data.engine)<0)data.engine='html5';}
+    function normalizeEngine(){if(['html5','auto','ce'].indexOf(data.engine)<0)data.engine='html5';}
     function save() {
         try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { }
     }
@@ -70,7 +70,7 @@ var Settings = (function () {
 
     function set(k, v) {
         data[k === "theme" && data.identity === "modern" ? "modernTheme" : k] = v;
-        save();
+        normalizeEngine(); save();
     }
 
     function reset() {
@@ -95,7 +95,7 @@ var Settings = (function () {
             if (PRIVATE[k] || DEFAULTS[k] === undefined || typeof obj[k] !== typeof DEFAULTS[k]) return;
             data[k] = obj[k];
         });
-        save();
+        normalizeEngine(); save();
     }
 
     return { get: get, set: set, reset: reset, exportable: exportable, setMany: setMany };

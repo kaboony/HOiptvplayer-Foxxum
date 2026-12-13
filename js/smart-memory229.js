@@ -2,7 +2,7 @@
 var HOSmart229 = (function () {
     'use strict';
     var KEY = 'ho.smart229.v1', MAX = 600, TTL = 30 * 86400000;
-    var engines = ['avplay','native','hls','mpegts','dash'];
+    var engines = ['native','ce'];
     var rows = {};
     try { rows = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { rows = {}; }
     if (typeof rows !== 'object' || Array.isArray(rows)) rows = {};
@@ -25,7 +25,7 @@ var HOSmart229 = (function () {
     function put(k, fmt, engine, confirmed, track) {
         if (!k || engines.indexOf(engine) < 0) return;
         var old = get(k,fmt);
-        if (old && old.confirmed && !confirmed) return;
+        if (old && old.engine === engine && old.confirmed && !confirmed) return;
         rows[k] = {format:fmt,engine:engine,confirmed:!!confirmed,track:confirmed && track != null ? track : null,at:Date.now()}; save();
     }
     function migrate(k, legacy, fmt) { var r=get(k,legacy); if(r){r.format=fmt;save();} }

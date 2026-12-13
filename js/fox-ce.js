@@ -1,4 +1,4 @@
-/* Experimental OIPF/CE-HTML A/V Control object. No third-party code. */
+/* OIPF/CE-HTML A/V Control object. No third-party code. */
 var FoxCE = (function () {
     'use strict';
     var mime = {mp4:'video/mp4',mkv:'video/x-matroska',webm:'video/webm',ts:'video/mpeg',mpeg:'video/mpeg',hls:'application/vnd.apple.mpegurl',avi:'video/x-msvideo',wmv:'video/x-ms-wmv',audio:'audio/mpeg',dash:'application/dash+xml',flv:'video/x-flv'};
@@ -12,10 +12,10 @@ var FoxCE = (function () {
             if(s===6){var c;try{c=Number(o.error);}catch(e2){}error(c===1?'network':c===0||c===4?'unsupported':'media','CE error '+(isFinite(c)?c:'?'));return;}
             if(s===5){ended=true;clearInterval(timer);cb.ended();return;}
             if(paused){lastMove=now;last=p;return;}
-            if(s===1 && Math.abs(p-last)>20){lastMove=now;began=true;if(waiting){waiting=false;cb.playing();}}
+            if(s===1 && Math.abs(p-last)>20){lastMove=now;began=true;if(waiting){waiting=false;cb.playing();}if(cb.progress)cb.progress();}
             else if((s===3||s===4||now-lastMove>5000)&&!waiting){waiting=true;cb.waiting();}
             last=p;
-            if(now-lastMove>(began?30000:25000)){error('unsupported',began?'CE no progress':'CE start timeout');}
+            if(now-lastMove>(began?30000:25000)){error('timeout',began?'CE no progress':'CE start timeout');}
         }
         o.id='fox-ce-video';o.setAttribute('type',mime[format]||'video/mpeg');o.setAttribute('width','1280');o.setAttribute('height','720');
         o.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;background:transparent;border:0;';

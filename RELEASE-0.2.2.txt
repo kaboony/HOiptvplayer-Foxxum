@@ -1,0 +1,4 @@
+HOiptvplayer Foxxum 0.2.2 Beta — Smart Auto / Native HTML5 / CE-HTML
+Hamza Omar Ali
+Base: 0.2.1 Beta
+MSE adapter removed; existing sources preserved. See README.
