@@ -121,7 +121,7 @@ var PhoneLink = (function () {
         });
       }).catch(function(){}).then(function(){if(!stopped)setTimeout(poll,2000);});
     }
-    req('POST','https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=AIzaSyBoBisv2QfLljJrv0GrdwdZ072r_-K9OV8',{returnSecureToken:true}).then(function(a){
+    req('POST','https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=REMOVED_API_KEY',{returnSecureToken:true}).then(function(a){
       token=a.idToken;if(!isAlive()){stop();return;}
       return req('PUT',endpoint(),{owner:a.localId,expires:until}).then(poll);
     }).catch(fail);
