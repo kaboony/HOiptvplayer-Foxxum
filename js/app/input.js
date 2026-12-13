@@ -135,6 +135,12 @@ function onKey(e) {
     }
     e.preventDefault();
     if (e.repeat && NO_REPEAT[k]) return;
+    if (e.repeat && (state.screen==='browse'||state.screen==='settings'||state.screen==='hub') &&
+        (k===KEY.UP||k===KEY.DOWN||k===KEY.LEFT||k===KEY.RIGHT)) {
+        var stamp=Date.now();
+        if(state.foxRepeatKey===k&&stamp-(state.foxRepeatAt||0)<75)return;
+        state.foxRepeatKey=k;state.foxRepeatAt=stamp;
+    } else {state.foxRepeatKey=0;}
     if (link.open) {
         if (k === KEY.BACK || k === KEY.BACK_ALT || k === KEY.ENTER) closeLink();
         else if (k === KEY.RED) { linkReset(); }

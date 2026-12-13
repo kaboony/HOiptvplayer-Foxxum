@@ -184,13 +184,26 @@ function norm(s) {
     return s.trim();
 }
 
-function safeLogo(url) { return url && /^https?:/i.test(url) ? url : ''; }
+function safeLogo(url) {
+    if (!url || !/^https?:\/\//i.test(url)) return '';
+    var a=document.createElement('a'), b=document.createElement('a');
+    a.href=String(url);
+    if (!a.hostname || /@/.test(String(url).split('/')[2]||'')) return '';
+    if (a.protocol==='http:' && location.protocol==='https:') return '';
+    if (a.protocol===location.protocol && a.host===location.host) return a.href;
+    if (state.source && state.source.url) {
+        b.href=state.source.url;
+        if(a.protocol===b.protocol&&a.host===b.host) return a.href;
+    }
+    // Third-party artwork can reveal viewing activity; opt in explicitly.
+    return S.get('foxExternalArt')===true && a.protocol==='https:' ? a.href : '';
+}
 function hostOf(s) { var a=document.createElement('a');a.href=s.url||'';return a.host||''; }
 function initial(name) { return (name || '?').trim().charAt(0).toUpperCase() || '?'; }
 function isVod(it) { return !!it && (it.kind === 'vod' || it.kind === 'ep'); }
 function keyOf(src, it) { return src.id + ':' + it.kind + ':' + it.id; }
 function prov() { return PROVIDERS[state.source.type]; }
-function errText(err) { return t((err && err.message) || 'Could not load this content.', err && err.params); }
+function errText(err) { return String(t((err && err.message) || 'Could not load this content.', err && err.params)).replace(/https?:\/\/[^\s<>"']+/gi, '[URL hidden]'); }
 
 function fmt(ms) {
     var s = Math.floor((ms || 0) / 1000);

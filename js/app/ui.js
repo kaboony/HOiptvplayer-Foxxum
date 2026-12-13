@@ -60,8 +60,9 @@ function screenSaver(on) {
 function reveal(box, el, top) {
     if (!box || !el) return;
     if (top) { box.scrollTop = 0; return; }
-    var a = el.offsetTop;
-    var b = a + el.offsetHeight;
+    var br=box.getBoundingClientRect(), er=el.getBoundingClientRect();
+    var a=er.top-br.top-box.clientTop+box.scrollTop;
+    var b=a+er.height;
     var pad2 = 28;
     if (a - pad2 < box.scrollTop) box.scrollTop = Math.max(0, a - pad2);
     else if (b + pad2 > box.scrollTop + box.clientHeight) box.scrollTop = b + pad2 - box.clientHeight;

@@ -1,0 +1,8 @@
+HOiptvplayer Foxxum 0.2.0 Beta — navigation, RTL and privacy
+Base: 0.1.4 Alpha; target Chromium 39, 1280x720. No media engine rewrite or MKV conversion.
+- Modern VOD/Series: 4 columns x 2 rows; 4-item vertical navigation; mirrored Arabic hub, poster order and settings panes.
+- Settings: fixed scrollable viewport in both identities, selected row/category revealed, scroll after row replacement.
+- Remote: repeated direction events capped in browsing/home hub/settings; normal first key presses and playback unaffected.
+- Privacy: third-party artwork opt-in, reject URL userinfo and HTTP art on HTTPS, preserve local source data and provider artwork; redact URL-shaped error messages. No encryption, no proxy. Other same-origin scripts and redirects remain risks.
+- Terminal playback error: static message, no spinner; native HTML5 error 4 can reflect unsupported media or inaccessible source. Use compatible provider version when available.
+Verification: isolated Chromium 1280x720 tests for 8-card geometry LTR/RTL, hub order, settings scrolling both identities and languages; full page navigation blocked by environment policy. ES5 parser and asset/key checks. Real television/provider not tested. No changes to published GitHub repository.

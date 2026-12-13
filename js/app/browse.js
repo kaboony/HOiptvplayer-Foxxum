@@ -3,8 +3,8 @@
 
 var COLS = 4;
 var GRID_ROWS = 2;
-function posterCols() { return S.get('identity') === 'modern' ? 2 : COLS; }
-function posterRows() { return S.get('identity') === 'modern' ? 4 : GRID_ROWS; }
+function posterCols() { return COLS; }
+function posterRows() { return GRID_ROWS; }
 function isPosterCtx(ctx) { return !!ctx && (ctx.kind === 'vod' || ctx.kind === 'series'); }
 function hoLiveGrid(ctx){return !!ctx && ctx.kind==='live' && S.get('liveGrid')===true;}
 function hoLiveCols(){return 3;}
@@ -575,6 +575,7 @@ function onBrowseKey(k) {
     var liveGrid=hoLiveGrid(state.ctx), grid = (isPosterCtx(state.ctx)||liveGrid) && state.ctx.focus === 'items';
     var cols=liveGrid?3:posterCols(), gridRows=liveGrid?3:posterRows();
     var ci = state.ctx.ci;
+    if (grid && S.get('identity') === 'modern') step=1;
     switch (k) {
         case KEY.UP: move(grid ? -step * cols : -step); break;
         case KEY.DOWN: move(grid ? step * cols : step); break;

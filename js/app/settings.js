@@ -46,6 +46,8 @@ function settingDefs() {
         { k: 'cacheHours', n: 'Library cache lifetime', t: 'cycle', o: [[1, '{n} h'], [6, '{n} h'], [12, '{n} h'], [24, '{n} h'], [72, '{n} h']] },
         { i: true, n: hoL('بحث البيانات الخارجي','External metadata search'), v: hoL('متوقف للخصوصية','Disabled for privacy') },
         { h: 'Security' },
+        { k:'foxExternalArt', n:hoL('صور من مواقع خارجية','Third-party artwork'), t:'toggle' },
+        { i:true,n:hoL('المصادر المحفوظة','Saved credentials'),v:hoL('محلية وغير مشفرة','Local, unencrypted') },
         { i: true, n: hoL('حفظ المصدر','Source storage'), v: foxPrivateSession?hoL('جلسة مؤقتة حتى إعادة التحميل','Session only until reload'):hoL('اختيار عند الإضافة','Choose when adding') },
         { k: 'parental', n: 'Parental lock', t: 'toggle' },
         { k: 'lockCats', n: 'Locked categories', t: 'toggle' },
@@ -181,6 +183,7 @@ function updateSettingRow(d) {
     var tmp = document.createElement('div');
     tmp.innerHTML = settingRowHtml(d, idx, state.set.foc[state.set.i], arrows());
     el.parentNode.replaceChild(tmp.firstChild, el);
+    var list=$('settings-list');reveal(list,list.querySelector('.srow.cursor'),false);
 }
 
 function storText() {

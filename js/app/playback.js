@@ -599,7 +599,8 @@ function renderBg() {
     if (on) {
         var bb = state.bg;
         var it0 = bb.item || {};
-        var logo = it0.logo ? '<img class="bl" alt="" src="' + esc(it0.logo) + '">' : '';
+        var safe = safeLogo(it0.logo);
+        var logo = safe ? '<img class="bl" alt="" src="' + esc(safe) + '">' : '';
         var sub0 = [it0.group ? t(it0.group) : '', it0.num ? '#' + it0.num : ''].filter(Boolean).join('  \u00B7  ');
         var badge = bb.buf ? '<div class="bd buf">' + esc(t('Buffering\u2026')) + '</div>' : '<div class="bd">\u25CF ' + esc(t('Live')) + '</div>';
         var dg = '';
@@ -916,7 +917,7 @@ function rcFatal(msg) {
     clearInterval(RC.tickT);
     RC.delayT = null;
     RC.tickT = null;
-    rcPaint('fatal', msg || t('Unavailable'), t('Press OK to retry · BACK to return'), null);
+    rcPaint('fatal', msg || t('Unavailable'), hoL('اضغط OK لإعادة المحاولة أو رجوع للعودة','Press OK to retry · BACK to return'), null);
 }
 
 function rcOffline() {

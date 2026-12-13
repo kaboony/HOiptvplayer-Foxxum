@@ -45,7 +45,8 @@ var Settings = (function () {
         bgRefresh: false,
         cacheHours: 12,
         userAgent: 'default',
-        tmdbKey: ''
+        tmdbKey: '',
+        foxExternalArt: false
     };
     var data = {};
 
