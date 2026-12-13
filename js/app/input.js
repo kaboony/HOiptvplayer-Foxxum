@@ -108,7 +108,6 @@ var NO_REPEAT = {};
 function onKey(e) {
     if(window.ho224IdleActivity && window.ho224IdleActivity(e))return;
     if ($('splash')&&!$('splash').classList.contains('out')){e.preventDefault();return;}
-    if(window.hoMushafFrame){e.preventDefault();try{var child=hoMushafFrame.contentWindow;if(child.App&&child.App.key)child.App.key((e.keyCode===461||e.keyCode===27)?KEY.BACK:e.keyCode);else if(e.keyCode===KEY.BACK||e.keyCode===KEY.BACK_ALT||e.keyCode===461||e.keyCode===27)closeHoMushaf();}catch(err){if(e.keyCode===KEY.BACK||e.keyCode===KEY.BACK_ALT||e.keyCode===461||e.keyCode===27)closeHoMushaf();}return;}
     var k = e.keyCode;
     if (k===461 || k===27) k=KEY.BACK;
     if (k === KEY.BACK || k === KEY.BACK_ALT) {

@@ -22,7 +22,7 @@ var Player = (function () {
     var rebuf = [];
     var bufOn = false;
     var lastT = 0;
-    var nativeTimer = null;
+    var nativeTimer = null, vodFailedTok = -1;
     var livePoll = null, liveLast = 0, liveAt = 0, liveStarted = false;
     function stopLivePoll() { clearInterval(livePoll); livePoll = null; }
     function watchNativeLive(tok) {
@@ -159,7 +159,7 @@ var Player = (function () {
         if (tm.t0 && Date.now() - tm.t0 < 4000) return;
         // A second connection to a live stream can exceed a provider's connection limit and drop playback.
         // Never open a second live connection, even in diagnostics.
-        if (currentLive) return;
+        if (engineName === "native" || currentLive) return;
         if (Date.now() - meas.at < 15000) return;
         meas.busy = true;
         var t0 = Date.now();
@@ -620,6 +620,7 @@ var Player = (function () {
     function fail(kind, raw, tok) {
         if (tok !== undefined && tok !== engineTok) return;
         if (!current) return;
+        if (!currentLive && engineName === "native") { if (vodFailedTok === engineTok) return; vodFailedTok = engineTok; clearTimeout(nativeTimer); }
         playing=false; stopLivePoll(); clearTimeout(smartTimer); smartTimer=null;
         disarm();
         clearTimeout(softTimer);
@@ -732,8 +733,8 @@ var Player = (function () {
             nativeTimer = setTimeout(function () {
                 if (tok !== engineTok || !current || playing) return;
                 if (video.readyState >= 2) return;
-                fail('unsupported', 'native load timeout rs=' + video.readyState + ' ns=' + video.networkState, tok);
-            }, 20000);
+                fail('timeout', 'native VOD load timeout', tok);
+            }, 45000);
         }
         if (currentLive) watchNativeLive(tok);
         var p = video.play();
@@ -922,7 +923,7 @@ var Player = (function () {
         soft = 0;
         playing = false;
         pendingStart = name === 'avplay' ? 0 : startPos;
-        if (name === 'native' && currentLive && video.parentNode) {
+        if (name === 'native' && video.parentNode) {
             // Match the successful diagnostic: a fresh media element on each tune/retry.
             unbindVideo(); var fresh=video.cloneNode(false);fresh.removeAttribute('src');fresh.preload='auto';
             video.parentNode.replaceChild(fresh,video);video=fresh;
@@ -953,6 +954,8 @@ var Player = (function () {
         vh.onplaying = function () { if (engineName !== 'avplay' && current && !(engineName === 'native' && currentLive)) bufEnd(); };
         vh.oncanplay = function () {
             if (engineName === 'avplay' || (engineName === 'native' && currentLive)) return;
+            // Native VOD: only playing/timeupdate establishes actual playback.
+            if (engineName === 'native') return;
             disarm();
             if (bufOn && !video.paused && current) bufEnd();
         };

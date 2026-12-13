@@ -5,10 +5,10 @@ function hoL(a,b){return I18n.isRtl()?a:b;}
 var hoCatalogCache={};
 function hoCatalogFetch(url){if(hoCatalogCache[url])return hoCatalogCache[url];var ctl=typeof AbortController!=='undefined'?new AbortController():null;var timer=setTimeout(function(){if(ctl)ctl.abort();},15000);var p=fetch(url,ctl?{signal:ctl.signal}:{}).then(function(r){if(!r.ok)throw Error();return r.json();});hoCatalogCache[url]=p;p.then(function(){clearTimeout(timer);},function(){clearTimeout(timer);delete hoCatalogCache[url];});return p;}
 function openHoAudio(kind){
- if(hoAudio)hoStop(hoAudio);stopBg();try{Player.release();}catch(e){} $('ho-mushaf-open').style.display=kind==='quran'?'inline-block':'none'; var a={kind:kind,i:0,items:[],audio:new HoSmartAudio(kind),stage:0,playingIndex:-1,zone:-1}; hoAudio=a;
- showScreen('ho-audio'); $('ho-audio-list').scrollTop=0; $('ho-search').value=''; $('ho-letter').value=''; $('ho-search-button').textContent=hoL('بحث','Search'); $('ho-letter-button').textContent=hoL('الحرف','Letter'); $('ho-mushaf-open').textContent=hoL('المصحف الشريف','Mushaf'); a.query=''; a.letter=''; $('ho-audio-title').textContent=kind==='radio'?hoL('الراديو','Radio'):hoL('القرآن الكريم','Quran');
+ if(hoAudio)hoStop(hoAudio);stopBg();try{Player.release();}catch(e){} var a={kind:kind,i:0,items:[],audio:new HoSmartAudio(kind),stage:0,playingIndex:-1,zone:-1}; hoAudio=a;
+ showScreen('ho-audio'); $('ho-audio-list').scrollTop=0; $('ho-search').value=''; $('ho-letter').value=''; $('ho-search-button').textContent=hoL('بحث','Search'); $('ho-letter-button').textContent=hoL('الحرف','Letter'); a.query=''; a.letter=''; $('ho-audio-title').textContent=kind==='radio'?hoL('الراديو','Radio'):hoL('القرآن الكريم','Quran');
  $('ho-now-icon').innerHTML='<img class="ho228-audio-mark" src="images/ho-audio-mark228.png" alt="HO">'; $('ho-now-name').textContent=hoL('اختر من القائمة','Choose from the list');
- $('ho-audio-hint').textContent=hoL('↑ من أول عنصر: البحث والمصحف • OK اختيار • رجوع','↑ from first item: Search & Mushaf • OK Select • Back');
+ $('ho-audio-hint').textContent=hoL('↑ من أول عنصر: البحث والحرف • OK اختيار • رجوع','↑ from first item: Search & Letter • OK Select • Back');
  $('ho-controls').textContent=kind==='radio'?hoL('السابق  |  تشغيل / إيقاف  |  التالي','Previous  |  Play / Pause  |  Next'):hoL('◀ تقديم / تأخير 10 ثوانٍ ▶','◀ Seek 10 seconds ▶');
  $('ho-progress').style.display=kind==='radio'?'none':'block'; $('ho-progress').value=0; $('ho-time').textContent='';
  function status(s){if(hoAudio===a)$('ho-audio-status').textContent=s;}
@@ -38,7 +38,7 @@ function onHoAudioKey(k){var a=hoAudio;if(!a)return;
  if(k===KEY.BACK||k===KEY.BACK_ALT){hoStop(a);if(a.stage){a.stage=0;hoSetItems(a,a.readers);a.i=Math.min(a.readerIndex||0,Math.max(0,a.items.length-1));a.reveal=true;a.reader=null;$('ho-now-name').textContent=hoL('اختر القارئ','Choose reciter');$('ho-progress').value=0;$('ho-time').textContent='';paintHoAudio();return;}hoAudio=null;goHub();return;}
  if(k===KEY.EXIT){hoStop(a);hoAudio=null;exitApp();return;}if(k===KEY.STOP){hoStop(a);paintHoAudio();return;}
  if(k===KEY.BLUE){hoOpenSearch(false);return;} if(k===KEY.GREEN){hoOpenSearch(true);return;}
- if(k===KEY.RED){if(a.kind==='quran'){$('ho-mushaf-open').click();return;}a.onlyFav=!a.onlyFav;hoFilter();return;}
+ if(k===KEY.RED){if(a.kind==='quran'&&a.stage)return;a.onlyFav=!a.onlyFav;hoFilter();return;}
  if(k===KEY.YELLOW){hoFavToggle(a);return;}
  if(a.zone>=0){var controls=hoControls(a);if(!controls.length){hoFocus(a,-1);return;}a.zone=clamp(a.zone,0,controls.length-1);if(k===KEY.LEFT||k===KEY.RIGHT){var d=k===KEY.RIGHT?1:-1;if(I18n.isRtl())d=-d;hoFocus(a,(a.zone+d+controls.length)%controls.length);return;}if(k===KEY.UP||k===KEY.DOWN){var b=controls[a.zone],br=b.getBoundingClientRect(),best=-1,score=Infinity;controls.forEach(function(c,i){var r=c.getBoundingClientRect(),dy=(r.top-br.top)*(k===KEY.DOWN?1:-1);if(dy<5)return;var sc=dy+Math.abs(r.left-br.left)*2;if(sc<score){score=sc;best=i;}});if(best>=0)hoFocus(a,best);else if(k===KEY.UP)hoFocus(a,-1);return;}if(k===KEY.ENTER){controls[a.zone].click();return;}}
  if(k===KEY.UP||k===KEY.DOWN||k===KEY.LEFT||k===KEY.RIGHT){if(!a.items.length)return;var cols=hoAudioCols(),d=k===KEY.UP?-cols:k===KEY.DOWN?cols:(k===KEY.RIGHT?1:-1)*(I18n.isRtl()?-1:1);if((k===KEY.DOWN&&a.i+cols>=a.items.length)||(k===KEY.UP&&a.i<cols)){hoFocus(a,0);return;}a.userSelected=true;a.reveal=true;a.i=wrapIndex(a.i+d,a.items.length);paintHoAudio();return;}
@@ -56,8 +56,8 @@ function hoFilter(){var a=hoAudio;if(!a)return;var q=hoNorm($('ho-search').value
 
 function hoStep(a,delta){var list=a.items.slice();if(!list.length)return false;if(a.kind==='quran'&&a.stage)list.sort(function(x,y){return x.number-y.number;});var i=list.findIndex(function(x){return x.url===a.current;});if(i<0)i=list.indexOf(a.items[a.i]);var next=list[wrapIndex(i+delta,list.length)];if(!next)return false;var visible=a.items.indexOf(next);if(visible>=0)a.i=visible;hoPlay(a,'play',next);return true;}
 
-function hoControls(a){return [$('ho-search-button'),$('ho-letter-button')].concat(a.kind==='quran'?[$('ho-mushaf-open')]:[]);}
-function hoFocus(a,z){a.zone=z;[$('ho-search-button'),$('ho-letter-button'),$('ho-mushaf-open')].forEach(function(el,i){el.classList.toggle('ho-remote-focus',i===z&&(i!==2||a.kind==='quran'));});paintHoAudio();}
+function hoControls(a){return [$('ho-search-button'),$('ho-letter-button')];}
+function hoFocus(a,z){a.zone=z;[$('ho-search-button'),$('ho-letter-button')].forEach(function(el,i){el.classList.toggle('ho-remote-focus',i===z);});paintHoAudio();}
 function hoOpenSearch(letter){var a=hoAudio;if(!a)return;var el=$(letter?'ho-letter':'ho-search');hoSearchPad.open(letter,el.value,function(v){if(hoAudio!==a)return;el.value=v;hoFilter();hoFocus(a,-1);},true);}
 $('ho-search-button').onclick=function(){hoOpenSearch(false);};$('ho-letter-button').onclick=function(){hoOpenSearch(true);};
 
@@ -79,7 +79,7 @@ var ho221Paint=paintHoAudio;
 paintHoAudio=function(){ho221Paint();var a=hoAudio;if(!a)return;var count=$('ho-audio-count');if(count)count.textContent=a.items.length+' '+(a.kind==='radio'?hoL('محطة','stations'):a.stage?hoL('سورة','surahs'):hoL('قارئ','reciters'));};
 
 /* Visible color hints are also ordinary focusable/clickable controls. */
-(function(){var b=$('ho-audio-back');if(b)b.onclick=function(){onHoAudioKey(KEY.BACK);};var old=paintHoAudio;paintHoAudio=function(){old();var a=hoAudio;if(!a)return;var f=$('ho-search-button'),g=$('ho-letter-button'),m=$('ho-mushaf-open');f.classList.add('ho-blue');g.classList.add('ho-green');m.classList.add('ho-red');var fav=document.querySelector('#ho-audio-actions [data-action="Favorite"]'),view=document.querySelector('#ho-audio-actions [data-action="Favorites"]');if(fav)fav.classList.add('ho-yellow');if(view)view.classList.toggle('ho-red',a.kind==='radio');};})();
+(function(){var b=$('ho-audio-back');if(b)b.onclick=function(){onHoAudioKey(KEY.BACK);};var old=paintHoAudio;paintHoAudio=function(){old();var a=hoAudio;if(!a)return;var f=$('ho-search-button'),g=$('ho-letter-button');f.classList.add('ho-blue');g.classList.add('ho-green');var fav=document.querySelector('#ho-audio-actions [data-action="Favorite"]'),view=document.querySelector('#ho-audio-actions [data-action="Favorites"]');if(fav)fav.classList.add('ho-yellow');if(view)view.classList.toggle('ho-red',a.kind==='radio');};})();
 
 /* 2.2.8 adaptive controls and independent active-state marker */
 function ho228Extra(a){if(a.extraLoading)return;a.extraLoading=true;var url='https://de1.api.radio-browser.info/json/stations/byname/OmniRadio?hidebroken=true&limit=100';hoCatalogFetch(url).then(function(rows){if(hoAudio!==a)return;var selected=a.items[a.i],q=$('ho-search').value,l=$('ho-letter').value;a.all=HO228Radio.combine((a.all||a.items).concat(HO228Radio.omni(rows)));HO228Radio.write(a.all);$('ho-search').value=q;$('ho-letter').value=l;hoFilter();var at=a.items.indexOf(selected);if(selected){at=a.items.findIndex(function(x){return x.url===selected.url||x.id&&x.id===selected.id;});if(at>=0)a.i=at;}paintHoAudio();}).catch(function(){}).then(function(){a.extraLoading=false;});}

@@ -46,7 +46,7 @@ window.CONFIG = {
     EPG_MAX_BYTES: 15000000,
     EPG_TTL_MS: 21600000,
     PIN_LEN: 4,
-    VERSION: '0.1.2 Alpha (Foxxum)'
+    VERSION: '0.1.3 Alpha (Foxxum)'
 };
 
 window.Validate = (function () {

@@ -3,6 +3,8 @@
 
 var COLS = 4;
 var GRID_ROWS = 2;
+function posterCols() { return S.get('identity') === 'modern' ? 2 : COLS; }
+function posterRows() { return S.get('identity') === 'modern' ? 4 : GRID_ROWS; }
 function isPosterCtx(ctx) { return !!ctx && (ctx.kind === 'vod' || ctx.kind === 'series'); }
 function hoLiveGrid(ctx){return !!ctx && ctx.kind==='live' && S.get('liveGrid')===true;}
 function hoLiveCols(){return 3;}
@@ -11,13 +13,14 @@ function rowsNow() { return hoLiveGrid(state.ctx) ? 9 : isPosterCtx(state.ctx) ?
 function stableWindow(ws, idx, len, grp) {
     if (!grp && hoLiveGrid(state.ctx)) { var cols=hoLiveCols(), row=Math.floor(idx/cols), start=Math.floor(ws/cols), last=Math.max(0,Math.ceil(len/cols)-3); if(row<start)start=row;else if(row>=start+3)start=row-2;return clamp(start,0,last)*cols; }
     if (!grp && isPosterCtx(state.ctx)) {
-        var totalRows = Math.ceil(len / COLS);
-        if (totalRows <= GRID_ROWS) return 0;
-        var wr = Math.floor(ws / COLS);
-        var row = Math.floor(idx / COLS);
+        var cols=posterCols(), gridRows=posterRows();
+        var totalRows = Math.ceil(len / cols);
+        if (totalRows <= gridRows) return 0;
+        var wr = Math.floor(ws / cols);
+        var row = Math.floor(idx / cols);
         if (row < wr) wr = row;
-        else if (row > wr + GRID_ROWS - 1) wr = row - GRID_ROWS + 1;
-        return clamp(wr, 0, totalRows - GRID_ROWS) * COLS;
+        else if (row > wr + gridRows - 1) wr = row - gridRows + 1;
+        return clamp(wr, 0, totalRows - gridRows) * cols;
     }
     var R = grp ? ROWS : rowsNow();
     if (len <= R) return 0;
@@ -78,7 +81,7 @@ function showDetail(it) {
 }
 
 function peekEpg(it) {
-    if (!it || it.kind !== 'live' || it.direct || !state.source) return;
+    if (!it || it.kind !== 'live' || it.direct || !state.source || state.source.type === 'm3u') return;
     if (state.bg && state.bg.buf) return;
     var c = state.epgCache[it.key];
     if (c && Date.now() - c.at < EPG_TTL) return;
@@ -102,7 +105,7 @@ function peekEpg(it) {
 
 // Fills in "what's on now" for all visible live rows, one request at a time so providers are not hammered.
 function prefetchEpg(list, ctx) {
-    if (!ctx || ctx.kind !== 'live' || !state.source || state.source.type === 'stalker') return;
+    if (!ctx || ctx.kind !== 'live' || !state.source || state.source.type === 'stalker' || state.source.type === 'm3u') return; // avoid downloading full XML guide while browsing
     if (state.bg && state.bg.buf) return;
     var src = state.source;
     var sig = src.id + ':' + ctx.gi + ':' + ctx.ws + ':' + list.length;
@@ -366,6 +369,7 @@ function renderGroups(ctx) {
 function renderItems(ctx, fast) {
     var list = visibleList(ctx);
     $('channel-list').classList.toggle('posters', isPosterCtx(ctx));
+    $('channel-list').classList.toggle('fox-loading', !!ctx.loading);
     $('channel-list').classList.toggle('ho223-live-grid',hoLiveGrid(ctx));
     if (!isPosterCtx(ctx)) $('detail').classList.add('hidden');
     var g = ctx.groups[ctx.gi];
@@ -569,7 +573,7 @@ function onBrowseKey(k) {
     }
     var step = state.step || 1;
     var liveGrid=hoLiveGrid(state.ctx), grid = (isPosterCtx(state.ctx)||liveGrid) && state.ctx.focus === 'items';
-    var cols=liveGrid?3:COLS, gridRows=liveGrid?3:GRID_ROWS;
+    var cols=liveGrid?3:posterCols(), gridRows=liveGrid?3:posterRows();
     var ci = state.ctx.ci;
     switch (k) {
         case KEY.UP: move(grid ? -step * cols : -step); break;

@@ -75,11 +75,11 @@ var Xtream = (function () {
         if (bad) return Promise.reject(new Error(bad));
         // Log in first: a wrong password or expired account must not trigger the huge channel/movie downloads.
         return login(src).then(function () {
-            var cats = Net.json(api(src, a[0]), null, { timeout: 30000, retries: 2, scope: 'cat', prio: true }).catch(function (e) {
+            var cats = Net.json(api(src, a[0]), null, { timeout: 15000, retries: 1, scope: 'cat', prio: true }).catch(function (e) {
                 if (e && e.aborted) throw e;
                 return [];
             });
-            var data = Net.text(api(src, a[1]), null, { timeout: 180000, retries: 2, scope: 'cat' });
+            var data = Net.text(api(src, a[1]), null, { timeout: 180000, retries: 1, scope: 'cat', prio: true });
             data.catch(function () { });
             cats.catch(function () { });
             return Promise.all([cats, data]);
@@ -109,7 +109,8 @@ var Xtream = (function () {
                         num: parseInt(e.episode_num, 10) || (j + 1),
                         logo: info.movie_image || serie.logo || '',
                         kind: 'ep',
-                        ext: e.container_extension || 'mp4',
+                        ext: vodExtension(e.container_extension),
+                        directSource: e.direct_source || '',
                         plot: info.plot || ''
                     });
                 });
@@ -119,6 +120,29 @@ var Xtream = (function () {
         });
     }
 
+    function vodExtension(ext) {
+        var e=String(ext||'').trim().replace(/^\.+/,'');
+        return /^[a-z0-9]{1,10}$/i.test(e) ? e.toLowerCase() : 'mp4';
+    }
+    function providerOrigin(u) { var a=document.createElement('a');a.href=u;return a.protocol+'//'+a.host; }
+    function safeAlternate(src, u) {
+        if(typeof u!=='string'||!/^https?:\/\//i.test(u)||!Validate.httpUrl(u).ok)return '';
+        return providerOrigin(u)===providerOrigin(base(src))?u:'';
+    }
+    // Query official VOD metadata only on a native format failure. No invented extension or proxy.
+    function vodAlternate(src,item,original) {
+        if(item.kind==='ep')return Promise.resolve(safeAlternate(src,item.directSource));
+        if(item.kind!=='vod')return Promise.resolve('');
+        return Net.json(api(src,'get_vod_info','vod_id='+encodeURIComponent(item.id)),null,{timeout:10000,retries:0,scope:'resolve',prio:true}).then(function(d){
+            var m=d&&d.movie_data||{}, direct=safeAlternate(src,m.direct_source);
+            if(direct&&direct!==original)return direct;
+            if(m.container_extension&&vodExtension(m.container_extension)!==vodExtension(item.ext)) {
+                var copy={id:item.id,kind:item.kind,ext:vodExtension(m.container_extension)};
+                return resolve(src,copy);
+            }
+            return '';
+        },function(){return '';});
+    }
     function resolve(src, item) {
         var bad = problem(src);
         if (bad) return Promise.reject(new Error(bad));
@@ -129,7 +153,7 @@ var Xtream = (function () {
             return Promise.resolve(b + '/live/' + u + '/' + p + '/' + item.id + '.' + (src.format === 'ts' ? 'ts' : 'm3u8'));
         }
         var seg = item.kind === 'ep' ? 'series' : 'movie';
-        return Promise.resolve(b + '/' + seg + '/' + u + '/' + p + '/' + item.id + '.' + (item.ext || 'mp4'));
+        return Promise.resolve(b + '/' + seg + '/' + u + '/' + p + '/' + item.id + '.' + vodExtension(item.ext));
     }
 
     function decodeB64(s) {
@@ -233,5 +257,5 @@ var Xtream = (function () {
         return b + '/timeshift/' + u + '/' + pw + '/' + p.mins + '/' + m[1] + ':' + m[2] + '-' + m[3] + '/' + ch.id + '.m3u8';
     }
 
-    return { guide: guide, catchupUrl: catchupUrl, login: login, account: account, catalog: catalog, seriesInfo: seriesInfo, resolve: resolve, epg: epg, detail: detail, forget: forget };
+    return { guide: guide, catchupUrl: catchupUrl, login: login, account: account, catalog: catalog, seriesInfo: seriesInfo, resolve: resolve, vodAlternate: vodAlternate, epg: epg, detail: detail, forget: forget };
 })();

@@ -62,6 +62,7 @@ function tune(i, immediate) {
     state.retries = 0;
     state.quietN = 0;
     state.resumeAt = 0;
+    state.foxVodAlternate = ''; state.foxVodTried = false; state.foxVodUrl = '';
     state.healthy = false;
     state.quiet = false;
     syncBusy();
@@ -70,6 +71,9 @@ function tune(i, immediate) {
     state.streamToken++;
     try { Player.avoidEngine(''); } catch (e) { }
     Net.cancel('resolve');
+    Net.cancel('detail'); Net.cancel('epgx'); Net.cancel('epg');
+    clearTimeout(state.detTimer); clearTimeout(state.peekTimer); clearTimeout(state.pfTimer);
+    state.pfRun=(state.pfRun||0)+1;
     rcHide();
     state.wdPos = -1;
     state.wdMoved = false;
@@ -103,8 +107,9 @@ function startStream() {
     rcConnecting(it);
     var cu = !isVod(it) && state.catchupUrl;
     var tResolve = Date.now();
-    (cu ? Promise.resolve(cu) : (it.direct ? Promise.resolve(it.url) : prov().resolve(state.source, it))).then(function (url) {
+    (cu ? Promise.resolve(cu) : (isVod(it)&&state.foxVodAlternate ? Promise.resolve(state.foxVodAlternate) : (it.direct ? Promise.resolve(it.url) : prov().resolve(state.source, it)))).then(function (url) {
         if (token !== state.streamToken || state.screen !== 'player') return;
+        if(isVod(it))state.foxVodUrl=url;
         var start = 0;
         if (isVod(it) && state.retries < 2) start = state.resumeAt || (S.get('resume') ? Math.max(0, (state.pos[it.key] || 0) - 3000) : 0);
         if (it.direct) start = state.resumeAt || it.start || 0;
@@ -165,8 +170,8 @@ function showInfo() {
     clearTimeout(state.epgT);
     if (live) {
         if (state.healthy) loadEpg(it);
-        else state.epgT = setTimeout(function () { if (state.screen === 'player' && curItem() === it) loadEpg(it); }, 4000);
-    } else loadDetail(it);
+        else state.epgT = setTimeout(function () { if (state.screen === 'player' && curItem() === it && state.healthy) loadEpg(it); }, 6000);
+    } else if (state.healthy) loadDetail(it);
     updateProgress();
     $('info').classList.remove('hidden');
     var pcw = $('pclock-wrap');
@@ -637,6 +642,7 @@ function epgHtml(d) {
 }
 
 function loadBgEpg(b) {
+    if(state.source&&state.source.type==='m3u')return;
     var ch = b.item;
     var cached = state.epgCache[ch.key];
     if (cached && Date.now() - cached.at < EPG_TTL) { b.epg = cached.data; return; }
@@ -747,6 +753,26 @@ function handleError(err) {
     var it = curItem();
     var msg = (err && err.kind && err.message) ? errText(err) : t('Unavailable');
     var msgClean = msg;
+    if(isVod(it)&&err&&err.kind==='unsupported'&&state.source&&state.source.type==='xtream'&&!it.direct&&!state.foxVodTried){
+        state.foxVodTried=true;
+        var tok=state.streamToken, src=state.source, original=state.foxVodUrl;
+        state.healthy=false;syncBusy();clearTimeout(state.retryTimer);
+        Player.stop();
+        rcPaint('connect',t('Connecting…'),hoL('التحقق من صيغة المزود','Checking provider format'),null);
+        Xtream.vodAlternate(src,it,original).then(function(url){
+            if(state.screen!=='player'||state.streamToken!==tok||state.source!==src||curItem()!==it)return;
+            if(url&&url!==original){state.foxVodAlternate=url;startStream();}
+            else handleError(err);
+        },function(){if(state.screen==='player'&&state.streamToken===tok&&curItem()===it)handleError(err);});
+        return;
+    }
+    if(isVod(it)&&err&&err.kind==='unsupported'){
+        var ext=String(it.ext||'').toUpperCase();
+        if(!ext&&state.foxVodUrl){var mm=/\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(state.foxVodUrl);ext=mm?mm[1].toUpperCase():'';}
+        if(!/^[A-Z0-9]{1,10}$/.test(ext))ext='';
+        msgClean=hoL('تعذر تشغيل صيغة أو مصدر الفيديو','Video format or source could not be played')+(ext?' ('+ext+')':'')+' · '+hoL('جرب فيديو MP4 / H.264','Try MP4 / H.264');
+        msg=msgClean;
+    }
     try {
         var rw = err && err.raw;
         var rs = typeof rw === 'number' ? rw : ''; // raw errors can contain subscription URLs
@@ -854,7 +880,7 @@ function rcConnecting(it) {
         rcPaint('reconnect', t('Connection lost'), t('Reconnecting…'), null);
         return;
     }
-    rcLater('connect', t('Connecting…'), it ? it.name : '', 650);
+    rcLater('connect', t('Connecting…'), it ? it.name : '', 150);
 }
 
 function rcReconnect(sub, ms, withHint) {

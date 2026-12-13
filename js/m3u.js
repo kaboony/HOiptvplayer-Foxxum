@@ -2,6 +2,7 @@ var M3U = (function () {
     'use strict';
 
     var loading = {};
+    var verified = null; // one short-lived in-memory response; never persisted
     var epgUrls = {};
     var epgMem = {};
     var epgJobs = {};
@@ -11,7 +12,9 @@ var M3U = (function () {
     function fetchAll(src, retries) {
         var vu = Validate.httpUrl(src.url);
         if (!vu.ok) return Promise.reject(new Error(vu.error));
-        return Net.text(vu.value, null, { timeout: 120000, retries: retries, scope: 'cat' }).then(function (text) {
+        var hit=verified&&verified.url===vu.value&&Date.now()-verified.at<60000?verified.text:null;
+        verified=null;
+        return (hit!==null?Promise.resolve(hit):Net.text(vu.value, null, { timeout: 120000, retries: retries, scope: 'cat' })).then(function (text) {
             var vt = Validate.playlistText(text);
             if (!vt.ok) throw new Error(vt.error);
             if(src.id==='foxxum-demo-010'){var b=src.url.replace(/[^/]*$/, '');text=text.replace(/^media-001b\//gm,b+'media-001b/');}
@@ -139,6 +142,7 @@ var M3U = (function () {
 
     function shared(src, force) {
         if (force) {
+            verified=null;
             // Manual refresh: drop the in-memory guide data so old programmes don't linger.
             delete epgMem[src.id];
             delete epgJobs[src.id];
@@ -238,6 +242,8 @@ var M3U = (function () {
                 }
             }
             if (!n) throw new Error('No channels found in this playlist');
+            var entry=verified={url:vu.value,text:text,at:Date.now()};
+            setTimeout(function(){if(verified===entry)verified=null;},60000);
             return n;
         });
     }

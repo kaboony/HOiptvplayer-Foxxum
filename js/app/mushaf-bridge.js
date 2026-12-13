@@ -1,5 +1,0 @@
-var hoMushafFrame=null;
-function openHoMushaf(){if(hoMushafFrame)return;if(hoAudio){hoStop(hoAudio);}stopBg();try{Player.release();}catch(e){}var f=document.createElement('iframe');f.src='mushaf/index.html?lang='+(I18n.isRtl()?'ar':'en');f.title='المصحف الشريف';f.setAttribute('tabindex','0');f.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;border:0;z-index:99999;background:'+getComputedStyle(document.body).backgroundColor;hoMushafFrame=f;f.onload=function(){if(hoMushafFrame!==f)return;try{f.focus();f.contentWindow.focus();}catch(e){}};document.body.appendChild(f);f.focus();}
-function closeHoMushaf(){if(!hoMushafFrame)return;var f=hoMushafFrame;hoMushafFrame=null;try{f.contentWindow.Quran.stop();}catch(e){}if(f.parentNode)f.parentNode.removeChild(f);if(!hoAudio)openHoAudio('quran');hoFocus(hoAudio,2);}
-window.addEventListener('message',function(e){if(hoMushafFrame&&e.source===hoMushafFrame.contentWindow&&e.data==='ho-mushaf-close')closeHoMushaf();});
-$('ho-mushaf-open').onclick=openHoMushaf;

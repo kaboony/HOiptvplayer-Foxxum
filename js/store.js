@@ -295,7 +295,11 @@ var Catalog = (function () {
         mem[b] = items;
         at[b] = stamp;
         emit(src, kind, items);
-        return Store.delPrefix(b + ':').then(function () {
+        return new Promise(function(r){setTimeout(r,250);}).then(function(){
+            if(gens[b]!==gen)return false;
+            return Store.delPrefix(b + ':').then(function(){return true;});
+        }).then(function (ok) {
+            if(!ok||gens[b]!==gen)return;
             var i = 0;
             function next() {
                 if (gens[b] !== gen) return Promise.resolve();

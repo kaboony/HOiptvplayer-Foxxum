@@ -24,7 +24,7 @@ function staleCheck(src, kind, at) {
     var key = src.id + ':' + kind;
     if (state.refresh[key]) return;
     state.refresh[key] = setTimeout(function () {
-        if(ho227Refreshing[src.id]){delete state.refresh[key];return;}
+        if(ho227Refreshing[src.id]||state.source!==src||state.screen!=='hub'){delete state.refresh[key];return;}
         PROVIDERS[src.type].catalog(src, kind, { force: true }).then(function () {
             delete state.refresh[key];
             if (state.screen === 'hub' && state.source && state.source.id === src.id) renderHub();
