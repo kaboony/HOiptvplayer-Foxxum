@@ -1,15 +1,321 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>HO Foxxum 0.0.2 Cloud Test</title><style>
-*{box-sizing:border-box}html,body{margin:0;background:#080808;color:#ead5ac;font:20px Arial,sans-serif;overflow:hidden}#app{position:absolute;left:0;top:0;width:1280px;height:720px;padding:22px 35px;transform-origin:0 0;-webkit-transform-origin:0 0}h1{font-size:28px;margin:0 0 12px;color:#e8bd71}small{font-size:15px;color:#a99b80}button,input{font:19px Arial;color:#f4dfb9;background:#201b14;border:2px solid #80643e;border-radius:5px;padding:9px;outline:none}button:focus,input:focus{border-color:#fff3c8;background:#825a22;color:white;box-shadow:0 0 0 2px #e8b95e}button{height:45px;margin:0 6px 6px 0;white-space:nowrap}.left{float:left;width:670px}.right{float:right;width:520px}#stage{position:relative;width:640px;height:360px;background:#000;border:1px solid #8b7047;overflow:hidden}#stage video,#stage object{display:block;width:100%;height:100%}#stage audio{position:absolute;left:0;top:145px;width:100%}#stage.full{position:fixed;left:0;top:0;width:1280px;height:720px;z-index:9;border:0}#fullhint{display:none;position:absolute;bottom:18px;left:24px;background:#111;color:#fff;padding:8px;z-index:11}#stage.full #fullhint{display:block}#status{height:26px;color:#efc478;margin-top:8px;white-space:nowrap;overflow:hidden}#stats{font-size:17px;height:25px}#log{height:42px;overflow:hidden;white-space:pre-wrap;font:15px monospace;color:#c4b697;background:#15120e;padding:6px}#diag{height:102px;overflow:hidden;white-space:pre-wrap;font:16px monospace;background:#15120e;padding:8px}#url,#host,#usr,#pwd{width:100%;height:38px;margin-bottom:5px;font-size:17px}#usr,#pwd{width:49%}#report{height:104px;font-size:16px;white-space:pre-wrap;overflow:hidden;background:#15120e;padding:7px}footer{position:absolute;bottom:9px;left:35px;right:35px;text-align:center;font-size:15px;color:#a99b80}.section{color:#d2ae6d;margin:5px 0 4px;font-size:17px}.row{white-space:nowrap}
-</style></head><body><div id="app"><h1>HO IPTV PLAYER <small> | FOXXUM 0.0.2 — Cloud Test</small></h1><div class="left"><div class="row"><button id="b360">MP4 360p</button><button id="b720">MP4 720p</button><button id="b1080">MP4 1080p</button><button id="bhls">HLS</button><button id="bts">TS</button></div><div class="row"><button id="bmp3">MP3</button><button id="baac">AAC</button><button id="bnet">Host test</button><button id="bpause">Play/Pause</button><button id="bstop">Stop</button></div><div id="stage"><div id="fullhint">OK: Play/Pause | Back: exit full screen | Left/Right: seek</div></div><div id="status">Select a media test.</div><div id="stats">Time: --</div><div class="row"><button id="bminus">-30 sec</button><button id="bplus">+30 sec</button><button id="bfull">Full screen</button><button id="bclear">Clear log</button></div><div id="log">Events will appear here.</div></div><div class="right"><div class="section">Hosting / device</div><div id="diag"></div><div class="section">Direct media URL (authorized streams only)</div><input id="url" type="text" autocomplete="off" spellcheck="false" placeholder="http(s)://.../stream.m3u8"><div class="row"><button id="burl">Play URL</button><button id="bhttps">HTTPS page</button><button id="bhttp">HTTP page</button></div><div class="section">Xtream API — optional, no saved credentials</div><input id="host" type="text" autocomplete="off" spellcheck="false" placeholder="http(s)://provider:port"><input id="usr" type="text" autocomplete="off" spellcheck="false" placeholder="Username"> <input id="pwd" type="password" autocomplete="off" placeholder="Password"><div class="row"><button id="bxt">Test API</button><button id="bsave">Storage write</button><button id="bread">Read</button><button id="bdel">Clear</button></div><div id="report">Select Host test. Storage uses a dummy marker only.</div><div class="section">Last remote key: <span id="key">--</span></div><small>Arrows: focus | OK: select | Back: leave input/full screen. Test audio and picture. Arabic: <span dir="rtl">القرآن الكريم</span></small></div><footer>Hamza Omar Ali — Cloud diagnostic | HLS sample is VOD | No relay / no analytics</footer></div><script>
-(function(){var d=document, active=null,kind='',token=0,logs=[],full=false,lastFocus=null,oldStatus='',tick=0,unsafeUntil=0,unsafeHost='',requestId=0,seekTimer=null;function el(x){return d.getElementById(x)}function put(x,s){el(x).textContent=String(s)}function status(s){put('status',s);if(s!==oldStatus){oldStatus=s;log(s)}}function log(s){logs.unshift(new Date().toLocaleTimeString()+' '+s);if(logs.length>7)logs.pop();put('log',logs.join('\n'))}function report(s){put('report',s)}function fit(){var w=window.innerWidth||d.documentElement.clientWidth||1280,h=window.innerHeight||d.documentElement.clientHeight||720;var scale=Math.min(w/1280,h/720);el('app').style.webkitTransform='scale('+scale+')';el('app').style.transform='scale('+scale+')';el('app').style.left=Math.max(0,(w-1280*scale)/2)+'px';el('app').style.top=Math.max(0,(h-720*scale)/2)+'px'}fit();window.onresize=fit;
-function dispose(){token++;clearTimeout(seekTimer);if(active){try{if(kind==='CE'){active.stop();active.removeAttribute('data')}else{active.pause();active.removeAttribute('src');active.load()}}catch(e){}if(active.parentNode)active.parentNode.removeChild(active)}active=null;kind=''}function stop(){if(full)fullscreen();dispose();status('Stopped');put('stats','Time: --')}function play(path,engine,audio){dispose();var t=token,m,events=['loadstart','loadedmetadata','canplay','playing','pause','waiting','stalled','seeking','seeked','ended','error'];kind=engine;status(engine+' requested: '+(path.indexOf('media-001b/')===0?path:'custom URL'));try{if(engine==='CE'){m=d.createElement('object');m.setAttribute('type','video/mp4');m.setAttribute('width','640');m.setAttribute('height','360');active=m;el('stage').insertBefore(m,el('fullhint'));m.onPlayStateChange=function(){if(t===token)status('CE state: '+m.playState)};var anchor=d.createElement('a');anchor.href=path;m.setAttribute('data',anchor.href);if(typeof m.play==='function')m.play(1);else status('CE play() unavailable')}else{m=d.createElement(audio?'audio':'video');active=m;m.preload='auto';m.setAttribute('playsinline','');if(audio)m.controls=true;for(var i=0;i<events.length;i++){m.addEventListener(events[i],function(e){if(t!==token)return;status('HTML5: '+e.type+(e.type==='error'?' code '+(m.error?m.error.code:'?'):''))},false)}el('stage').insertBefore(m,el('fullhint'));m.src=path;m.load();var p=m.play();if(p&&p.then)p.then(function(){},function(e){if(t===token)status('Play rejected: '+e.name)})}}catch(e){status(engine+' exception: '+e.message)}}
-function toggle(){if(!active)return status('Select media first');try{if(kind==='CE')active.play(active.playState===1?0:1);else if(active.paused)active.play();else active.pause()}catch(e){status('Toggle failed: '+e.message)}}function seek(delta){if(!active)return status('Select media first');try{if(kind==='CE'){active.seek(Math.max(0,active.playPosition+delta*1000));return}var target=Math.max(0,active.currentTime+delta);if(isFinite(active.duration))target=Math.min(target,Math.max(0,active.duration-0.5));if(!isFinite(active.duration)||active.duration>86400)return status('Seek disabled: duration unknown/live');active.currentTime=target;log('Seek requested: '+target.toFixed(1)+' s');clearTimeout(seekTimer);var seekToken=token;seekTimer=setTimeout(function(){if(seekToken===token&&active)log('Seek check: '+Number(active.currentTime).toFixed(1)+' s (target '+target.toFixed(1)+')')},1800)}catch(e){status('Seek failed: '+e.message)}}function fullscreen(){full=!full;if(full){lastFocus=d.activeElement;el('stage').className='full';if(lastFocus)lastFocus.blur()}else{el('stage').className='';(lastFocus||el('bfull')).focus()}}
-setInterval(function(){if(!active)return;try{if(kind==='CE')put('stats','State: '+active.playState+' | Position ms: '+active.playPosition+' | Error: '+active.error);else put('stats','Time: '+Number(active.currentTime).toFixed(2)+' / '+(isFinite(active.duration)&&active.duration>0&&active.duration<=86400?active.duration.toFixed(1):'unknown/live')+' s | Ready: '+active.readyState+' | Net: '+active.networkState)}catch(e){}},500);
-function bind(id,fn){el(id).onclick=fn}function local(id,path,audio){bind(id,function(){play('media-001b/'+path,'HTML5',audio)})}local('b360','test-360.mp4');local('b720','test-720.mp4');local('b1080','test-1080.mp4');local('bhls','hls/index.m3u8');local('bts','test.ts');local('bmp3','test.mp3',true);local('baac','test.aac',true);bind('bpause',toggle);bind('bstop',stop);bind('bminus',function(){seek(-30)});bind('bplus',function(){seek(30)});bind('bfull',fullscreen);bind('bclear',function(){logs=[];put('log','')});function valid(s){return /^https?:\/\/[^\s]+$/i.test(s)&&!/^https?:\/\/[^/]*@/i.test(s)}function custom(eng){var u=el('url').value.replace(/^\s+|\s+$/g,'');if(!valid(u))return report('Enter a valid HTTP(S) media URL.');if(location.protocol==='https:'&&/^http:/i.test(u))report('HTTP media from HTTPS page: browser may block it. Trying direct playback.');else report('Direct media request (no relay). Check playback status and audio.');play(u,eng,/\.(mp3|aac)(\?|$)/i.test(u))}bind('burl',function(){custom('HTML5')});function switchScheme(s){if(location.protocol===s+':')return report('Already on '+s.toUpperCase()+'.');location.href=s+'://'+location.host+location.pathname+'?v=002';}bind('bhttps',function(){switchScheme('https')});bind('bhttp',function(){switchScheme('http')});
-function xhr(url,cb){var x=new XMLHttpRequest(),finished=false,timer;function end(s){if(finished)return;finished=true;clearTimeout(timer);cb(s,x)}try{x.open('GET',url,true);x.onreadystatechange=function(){if(x.readyState===4){var s=0;try{s=x.status}catch(e){}end(s)}};timer=setTimeout(function(){end('timeout');try{x.abort()}catch(e){}},12000);x.send(null)}catch(e){end('blocked')}}bind('bnet',function(){var rid=++requestId;report('Checking host via '+location.protocol+' ...');xhr('cloud-ping.txt?'+new Date().getTime(),function(code,x){if(rid!==requestId)return;var ok=code===200&&x.responseText.indexOf('HO-FOXXUM-CLOUD-002')>=0;report('Host: '+location.host+' | '+location.protocol+'\nXHR '+code+' | '+(ok?'PASS: cloud marker verified':'NOT VERIFIED')+'\nNext: MP4, HLS, TS and audio tests.');})});
-bind('bxt',function(){var h=el('host').value.replace(/^\s+|\s+$/g,'').replace(/\/+$/,'');var u=el('usr').value,p=el('pwd').value;if(!/^https?:\/\/[^\s\/?#@]+$/i.test(h)||!u||!p)return report('Enter provider base URL, username and password.');var insecure=/^http:/i.test(h)||location.protocol!=='https:';if(insecure&&(new Date().getTime()>unsafeUntil||unsafeHost!==h)){unsafeUntil=new Date().getTime()+20000;unsafeHost=h;return report('WARNING: HTTP page/provider is not encrypted. Prefer HTTPS. Press Test API again within 20s only if you accept. HTTPS page may block HTTP provider.');}unsafeUntil=0;unsafeHost='';var url=h+'/player_api.php?username='+encodeURIComponent(u)+'&password='+encodeURIComponent(p);el('pwd').value='';el('usr').value='';var rid=++requestId;report('API request pending (direct to provider, no relay)...');xhr(url,function(code,x){if(rid!==requestId)return;if(code!==200)return report('Xtream HTTP: '+code+'\n0/blocked: CORS, mixed content, TLS or network possible. Not an auth verdict.');try{var j=JSON.parse(x.responseText),a=j.user_info&&j.user_info.auth;report('Xtream HTTP 200 | '+(a===1||a==='1'?'AUTH PASS':a===0||a==='0'?'AUTH REJECTED':'AUTH NOT VERIFIED')+'\nNext: test your authorized direct stream separately.');}catch(e){report('HTTP 200 but no valid Xtream JSON response.');}});});
-var sk='ho_foxxum_cloud_002';bind('bsave',function(){try{localStorage.setItem(sk,'HO-'+new Date().getTime());report('Storage saved. Close app, reopen, then Read.')}catch(e){report('Storage write blocked: '+e.name)}});bind('bread',function(){try{var v=localStorage.getItem(sk);report(v?'Storage found: '+v:'No saved test value.')}catch(e){report('Storage read blocked: '+e.name)}});bind('bdel',function(){try{localStorage.removeItem(sk);report('Test storage cleared.')}catch(e){report('Storage clear blocked.')}});
-var v=d.createElement('video');function can(t){try{return v.canPlayType(t)||'empty'}catch(e){return 'unavailable'}}put('diag','Origin: '+location.protocol+'//'+location.host+'\nScreen: '+screen.width+'x'+screen.height+' | '+(window.innerWidth||'?')+'x'+(window.innerHeight||'?')+'\nMP4: '+can('video/mp4')+' | HLS: '+can('application/vnd.apple.mpegurl')+' | TS: '+can('video/mp2t')+'\nMSE: '+(window.MediaSource?'yes':'no')+' | XHR: '+(window.XMLHttpRequest?'yes':'no')+' | JS: OK');
-function controls(){return d.querySelectorAll('button,input')}function move(code){var cur=d.activeElement,a=controls(),r=cur&&cur.getBoundingClientRect?cur.getBoundingClientRect():null,best=null,score=1e9;if(!r){a[0].focus();return}var cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;for(var i=0;i<a.length;i++){if(a[i]===cur)continue;var q=a[i].getBoundingClientRect(),dx=(q.left+q.right)/2-cx,dy=(q.top+q.bottom)/2-cy,primary=code===37?-dx:code===39?dx:code===38?-dy:dy,secondary=code===37||code===39?Math.abs(dy):Math.abs(dx);if(primary>3){var s=primary+secondary*3;if(s<score){score=s;best=a[i]}}}if(best)best.focus()}
-d.addEventListener('keydown',function(e){var k=e.keyCode||e.which,cur=d.activeElement,input=cur&&cur.tagName==='INPUT',back=k===8||k===27||k===461||k===10009||k===166;put('key',k);if(full){if(back)fullscreen();else if(k===13||k===32)toggle();else if(k===37)seek(-30);else if(k===39)seek(30);else return;e.preventDefault();return}if(input){if(back){cur.blur();el('burl').focus();e.preventDefault()}else if(k===38||k===40){move(k);e.preventDefault()}return}if(k>=37&&k<=40){move(k);e.preventDefault()}else if(k===13&&cur&&cur.tagName==='BUTTON'){cur.click();e.preventDefault()}else if(back){stop();el('b360').focus();e.preventDefault()}},false);window.addEventListener('pagehide',function(){el('pwd').value='';el('usr').value='';el('url').value='';dispose();},false);el('bnet').focus();})();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="midnightgold">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>HOiptvplayer Foxxum 0.1.0 Alpha</title>
+    <link id="foxxum-theme" rel="stylesheet" href="css/foxxum/midnightgold.css?v=010">
+    <link rel="stylesheet" href="css/foxxum-compat.css?v=010">
+    <script src="js/foxxum-legacy.js"></script>
+    <script>(function(){try{var s=JSON.parse(localStorage.getItem("lumora.settings")||"{}");var l=s.lang||"en";var r=document.documentElement;if(/^(midnightgold|ocean|black|emerald|purple|graphite|navy|darkred|lightsilver)$/.test(s.theme||""))r.setAttribute("data-theme",s.theme);if(s.animations===false)r.classList.add("noanim");r.lang=l;r.dir=l==="ar"?"rtl":"ltr";}catch(e){}})();</script>
+</head>
+<body>
+<script>document.documentElement.classList.add("ho226-startup");</script>
+    <div id="splash" aria-label="HOiptvplayer" dir="ltr"><div class="flow226"><div class="flow-center-tv"><div class="flow-mark"><img class="flow-fill" src="images/ho-flow.png" alt=""><svg class="flow-outline" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="ho-metal"><stop stop-color="currentColor"/></linearGradient></defs><path d="M 12 155 Q 12 25 145 21 H 278" style="--len:354;animation-delay:0.08s;animation-duration:1.57s"/><path d="M 278 21 H 365 Q 499 21 499 155 V 253" style="--len:408;animation-delay:0.61s;animation-duration:1.57s"/><path d="M 499 253 V 365 Q 499 490 365 490 H 256" style="--len:437;animation-delay:0.24s;animation-duration:1.91s"/><path d="M 256 490 H 146 Q 12 490 12 365 V 155" style="--len:536;animation-delay:0.5s;animation-duration:1.8s"/><path d="M 49 369 L 126 161 H 179 L 149 234 H 213" style="--len:423;animation-delay:0.19s;animation-duration:1.86s"/><path d="M 213 234 L 243 161 H 295 L 229 337 H 177 L 204 272 H 137 L 109 345 L 49 369" style="--len:657;animation-delay:0.67s;animation-duration:1.62s"/><path d="M 244 292 C 236 244 279 159 363 156 C 425 153 467 194 465 249" style="--len:364;animation-delay:0.1s;animation-duration:1.96s"/><path d="M 465 249 C 461 322 414 372 345 371 C 280 371 248 339 244 292" style="--len:340;animation-delay:0.58s;animation-duration:1.72s"/><path d="M 294 274 C 292 230 328 191 371 188 C 416 186 429 218 424 260 C 416 305 385 336 342 336 C 307 334 292 310 294 274" style="--len:450;animation-delay:0.85s;animation-duration:1.44s"/><path d="M 342 231 L 395 260 L 342 297 Z" style="--len:197;animation-delay:1.06s;animation-duration:1.22s"/><path d="M 53 391 Q 154 328 245 354 Q 337 395 433 350" style="--len:402;animation-delay:0.0s;animation-duration:1.86s"/><path d="M 125 463 Q 259 449 416 368" style="--len:313;animation-delay:0.37s;animation-duration:1.93s"/><path d="M 157 162 Q 304 42 425 43" style="--len:305;animation-delay:0.75s;animation-duration:1.53s"/></svg><div class="flow-glint"></div></div><div class="flow-name">HO IPTV PLAYER</div></div><div class="flow-credit">Hamza Omar Ali<br><span id="ho-splash-version">V 0.1.0 Alpha</span></div><span class="ho227-end" aria-hidden="true"></span></div></div>
+    <div id="bg"><div class="ho222-scene ho225-tv-scene" aria-hidden="true"><div class="ho225-tv-wave"></div><div class="ho225-tv-dust d0"></div><div class="ho225-tv-dust d1"></div><div class="ho225-tv-dust d2"></div></div></div>
+    <div id="av-player" class="hidden"></div>
+    <svg width="0" height="0" style="position:absolute">
+        <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#8B5CF6"/>
+                <stop offset="1" stop-color="#06B6D4"/>
+            </linearGradient>
+            <linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="58" y2="58">
+                <stop offset="0" stop-color="#c4b5fd"/>
+                <stop offset="1" stop-color="#67e8f9"/>
+            </linearGradient>
+        </defs>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        <symbol id="i-tv" viewBox="0 0 64 64">
+            <g fill="none" stroke="url(#ig)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="12" width="52" height="34" rx="7"/>
+                <path d="M22 54h20M32 46v8"/>
+                <path d="M26 21l12 8-12 8z"/>
+            </g>
+        </symbol>
+        <symbol id="i-film" viewBox="0 0 64 64">
+            <g fill="none" stroke="url(#ig)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="8" y="8" width="48" height="48" rx="9"/>
+                <path d="M8 22h48M8 42h48M22 8v48M42 8v48"/>
+            </g>
+        </symbol>
+        <symbol id="i-series" viewBox="0 0 64 64">
+            <g fill="none" stroke="url(#ig)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="22" width="42" height="32" rx="7"/>
+                <path d="M16 12h34a8 8 0 0 1 8 8v26"/>
+                <path d="M23 31l12 7-12 7z"/>
+            </g>
+        </symbol>
+        <symbol id="i-gear" viewBox="0 0 64 64">
+            <g fill="none" stroke="url(#ig)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="32" cy="32" r="10"/>
+                <path d="M32 6v10M32 48v10M6 32h10M48 32h10M13.6 13.6l7 7M43.4 43.4l7 7M50.4 13.6l-7 7M20.6 43.4l-7 7"/>
+            </g>
+        </symbol>
+        <symbol id="i-star" viewBox="0 0 64 64">
+            <g fill="none" stroke="url(#ig)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M32 7l7.6 16 17.4 2.3-12.8 12.1 3.3 17.3L32 46.2 16.5 54.7l3.3-17.3L7 25.3 24.4 23z"/>
+            </g>
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 64 64">
+            <g fill="none" stroke="url(#ig)" stroke-width="5" stroke-linecap="round">
+                <path d="M32 12v40M12 32h40"/>
+            </g>
+        </symbol>
+    </svg>
+
+    <video id="html-video" playsinline></video>
+    <div id="mini-cover"><div class="mt"></div><div class="mb"></div><div class="ml"></div><div class="mr"></div></div>
+    <div id="mini-box"></div>
+
+    <section id="home" class="screen">
+        <header class="topbar hg g36">
+            <div class="brand"><img class="mark ho-brand-mark" src="images/ho-flow.png" alt="HO"><span class="word">HOiptvplayer</span></div>
+            <div class="ctx"></div>
+            <div class="clock"></div>
+        </header>
+        <div class="content" id="home-box">
+            <div class="hero"><div><div class="hero-title" data-i18n="Your sources">Your sources</div><div class="hero-sub" id="hero-sub"></div></div></div>
+            <ul id="source-list" class="src-list"></ul>
+            <ul id="tool-list" class="tool-list"></ul>
+            <div id="home-empty" class="empty hidden"><img src="images/empty-sources.png" alt=""><div data-i18n="No sources yet. Choose “Add source” to connect an M3U playlist, an Xtream Codes account or a Stalker portal.">No sources yet. Choose “Add source” to connect an M3U playlist, an Xtream Codes account or a Stalker portal.</div></div>
+        </div>
+        <footer class="hints hg g34" data-h="home"></footer>
+    </section>
+
+    <section id="form" class="screen hidden">
+        <header class="topbar hg g36">
+            <div class="brand"><img class="mark ho-brand-mark" src="images/ho-flow.png" alt="HO"><span class="word">HOiptvplayer</span></div>
+            <div class="ctx"><div class="ctx-title" id="form-title"></div></div>
+            <div class="clock"></div>
+        </header>
+        <div class="content narrow" id="form-box">
+            <div id="form-msg" class="hidden"></div>
+            <div id="form-rows"></div>
+        </div>
+        <footer class="hints hg g34" data-h="form"></footer>
+    </section>
+
+    <section id="settings" class="screen hidden">
+        <header class="topbar hg g36">
+            <div class="brand"><img class="mark ho-brand-mark" src="images/ho-flow.png" alt="HO"><span class="word">HOiptvplayer</span></div>
+            <div class="ctx"><div class="ctx-title" data-i18n="Settings">Settings</div></div>
+            <div class="clock"></div>
+        </header>
+        <div class="content wide" id="settings-box">
+            <div id="settings-list"></div>
+        </div>
+        <footer class="hints hg g34" data-h="settings"></footer>
+    </section>
+
+    <section id="ho-audio" class="screen hidden"><header class="topbar hg g36 ho-audio-top"><button id="ho-audio-back" class="ho-audio-back" type="button" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="brand"><img class="mark ho-brand-mark" src="images/ho-flow.png" alt="HO"><span class="word">HOiptvplayer</span></div><div class="ctx"><div class="ctx-title" id="ho-audio-title"></div><div class="ctx-meta" id="ho-audio-count"></div></div><div class="clock"></div></header><div class="ho-audio-panel"><div class="ho-audio-layout"><ul id="ho-audio-list"></ul><div class="ho-now"><div id="ho-now-icon"></div><div id="ho-now-name"></div><div id="ho-audio-status"></div><progress id="ho-progress" max="100" value="0"></progress><div id="ho-time"></div><div id="ho-controls"></div></div></div><div class="ho-searchbar"><button id="ho-search-button">بحث / Search</button><button id="ho-letter-button">الحرف / Letter</button><button id="ho-mushaf-open" type="button">المصحف الشريف / Mushaf</button><input id="ho-search" type="hidden"><input id="ho-letter" type="hidden"></div><div id="ho-audio-actions" class="ho-searchbar"></div><p id="ho-audio-hint"></p></div></section>
+    <section id="hub" class="screen hidden">
+        <header class="topbar hg g36">
+            <div class="brand"><img class="mark ho-brand-mark" src="images/ho-flow.png" alt="HO"><span class="word">HOiptvplayer</span></div>
+            <div class="ctx">
+                <div class="ctx-title" id="hub-title"></div>
+                <div class="ctx-meta hg g16"><span class="badge" id="hub-type"></span><span id="hub-exp"></span></div>
+            </div>
+            <div class="clock"></div>
+        </header>
+        <div class="content center">
+            <div style="display:flex;flex-direction:column;align-items:center">
+                <ul id="hub-list" class="tiles hg g40"></ul>
+            </div>
+        </div>
+        <footer class="hints hg g34" data-h="hub"></footer>
+    </section>
+
+    <section id="browse" class="screen hidden">
+        <header class="topbar hg g36">
+            <div class="brand"><img class="mark ho-brand-mark" src="images/ho-flow.png" alt="HO"><span class="word">HOiptvplayer</span></div>
+            <div class="ctx">
+                <div class="ctx-title" id="src-title"></div>
+                <div class="ctx-meta hg g16"><span class="badge" id="src-type"></span><span id="src-count"></span></div>
+            </div>
+            <div class="clock"></div>
+        </header>
+        <div class="body">
+            <aside id="groups">
+                <div class="label" data-i18n="Categories">Categories</div>
+                <ul id="group-list"></ul>
+            </aside>
+            <main id="items">
+                <div class="items-head hg g24">
+                    <div class="label" id="channels-title"></div>
+                    <input id="search" type="text" data-i18n-ph="Search  (BLUE)" placeholder="Search  (BLUE)" autocomplete="off" spellcheck="false">
+                    <div id="pos-ind"></div>
+                </div>
+                <div id="ctx-sub" class="sub hidden"></div>
+                <div id="detail" class="hidden"><div id="detail-head"><div id="detail-poster"><img id="detail-img" alt=""></div><div id="detail-hcol"><div id="detail-title"></div><div id="detail-meta"></div></div></div><div id="detail-plot"></div><div id="detail-cast"></div></div>
+                <ul id="channel-list"></ul>
+            </main>
+        </div>
+        <footer class="hints hg g34" data-h="browse" id="browse-hints"></footer>
+    </section>
+
+    <div id="player-ui" class="hidden">
+        <div id="pause-ind" class="hidden">
+            <div class="pi-ring">
+                <svg class="pi-pause" viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.6" height="16" rx="1.3"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.3"/></svg>
+                <svg class="pi-play" viewBox="0 0 24 24"><path d="M7 4.2v15.6a1 1 0 0 0 1.5.86l13-7.8a1 1 0 0 0 0-1.72l-13-7.8A1 1 0 0 0 7 4.2z"/></svg>
+            </div>
+            <div id="pi-title"></div>
+            <div id="pi-time"></div>
+            <div id="pi-hint"></div>
+        </div>
+        <div id="seek-flash" class="hidden"></div>
+        <div id="next-card" class="hidden">
+            <div class="nc-ring"><b id="nc-n">5</b></div>
+            <div class="nc-col">
+                <div id="nc-label"></div>
+                <div id="nc-name"></div>
+                <div id="nc-hint"></div>
+            </div>
+        </div>
+        <div id="net-chip" class="hidden"></div>
+        <div id="pclock-wrap" class="hidden"><div class="clock"></div></div>
+        <div id="reconnect" class="hidden"><div class="rc-ring"><span class="rc-spin"></span></div><div class="rc-col"><div id="rc-title"></div><div id="rc-sub"></div><div id="rc-bar"><i id="rc-fill"></i></div></div></div>
+        <div id="chlist" class="hidden"><div id="chlist-title"></div><ul id="chlist-ul"></ul><div id="chlist-hint"></div></div>
+        <div id="guide" class="hidden"><div id="guide-title"></div><ul id="guide-ul"></ul></div>
+        <div id="info" class="hidden hg g40">
+            <img id="info-logo" src="icon.png" alt="">
+            <div id="info-main">
+                <div id="info-num" class="hidden"></div>
+                <div id="info-name"></div>
+                <div id="info-meta"></div>
+                <div id="info-plot"></div>
+                <div id="info-epg"></div>
+                <div id="info-hints" class="hints" data-h="player"></div>
+            </div>
+            <div id="info-right">
+                <div id="info-state">Connecting…</div>
+                <div id="info-q" class="hidden"></div>
+                <div id="info-fav"></div>
+                <div id="info-sleep"></div>
+                <div id="info-tech"></div><button type="button" id="ho-rc3-player-select" onclick="hoRC3OpenEngine()"></button>
+                <div id="prog-time"></div>
+            </div>
+            <div id="prog"><div id="prog-fill"></div><div id="prog-dot"></div></div>
+        </div>
+    </div>
+
+    <div id="backup" class="hidden">
+        <div class="mbox wide">
+            <div id="backup-title"></div>
+            <div id="backup-note"></div>
+            <textarea id="backup-text" spellcheck="false" autocomplete="off"></textarea>
+            <div id="backup-hint"></div>
+        </div>
+    </div>
+
+    <div id="acct" class="hidden">
+        <div class="mbox wide">
+            <div id="acct-title"></div>
+            <div id="acct-sub"></div>
+            <ul id="acct-list"></ul>
+            <div id="acct-hint"></div>
+        </div>
+    </div>
+
+    <div id="bg-play" class="hidden"></div>
+    <div id="quick" class="hidden"><div id="quick-title"></div><ul id="quick-ul"></ul><div id="quick-hint" data-i18n="OK select · ◀▶ change · Back close">OK select · ◀▶ change · Back close</div></div>
+    <div id="modal" class="hidden">
+        <div class="mbox">
+            <div id="modal-title"></div>
+            <div id="modal-name"></div>
+            <div id="modal-btns" class="hg g16"></div>
+        </div>
+    </div>
+
+    <div id="qr" class="hidden">
+        <div class="mbox">
+            <div id="qr-title" data-i18n="Add from phone">Add from phone</div>
+            <canvas id="qr-canvas" width="440" height="440"></canvas>
+            <div id="qr-url"></div>
+            <div id="qr-hint" data-i18n="Scan with your phone, fill the form, send. Waiting…">Scan with your phone, fill the form, send. Waiting…</div>
+        </div>
+    </div>
+
+    <div id="themes" class="hidden">
+        <div class="ttl" data-i18n="Theme">Theme</div>
+        <div id="theme-grid"></div>
+    </div>
+
+    <div id="link" class="hidden">
+        <div class="mbox">
+            <div id="link-title" data-i18n="Link a phone">Link a phone</div>
+            <div id="link-row">
+                <canvas id="link-qr" width="320" height="320"></canvas>
+                <div id="link-col">
+                    <div id="link-id"></div>
+                    <div id="link-state"></div>
+                </div>
+            </div>
+            <div id="link-hint" data-i18n="Open HOiptvplayer on your phone, tap the cast icon, choose Pair with QR code and scan this code, or enter the code manually.">Open HOiptvplayer on your phone, tap the cast icon, choose Pair with QR code and scan this code, or enter the code manually.</div>
+            <div id="link-keys"><span class="kc r"></span><span id="link-k1" data-i18n="New code">New code</span><span class="kc"></span><span id="link-k2" data-i18n="Close">Close</span></div>
+        </div>
+    </div>
+
+    <div id="digits" class="hidden"></div>
+    <div id="toast" class="hidden"></div>
+    <div id="loading" class="hidden"><span class="spin"></span><span id="loading-col"><span id="loading-text" data-i18n="Loading…">Loading…</span><span id="loading-sub" class="hidden"></span></span></div>
+
+
+
+    <script src="js/config.js"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/net.js"></script>
+    <script src="js/m3u.js"></script>
+    <script src="js/xtream.js"></script>
+    <script src="js/stalker.js"></script>
+    <script src="js/tmdb.js"></script>
+    <script src="js/qr.js"></script>
+    <script src="js/phonelink.js"></script>
+    <script src="js/playerctl.js"></script>
+    <script src="js/smart-memory229.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/app/core.js"></script>
+    <script src="js/app/ui.js"></script>
+    <script src="js/app/catalog.js"></script>
+    <script src="js/app/home.js"></script>
+    <script src="js/app/form.js"></script>
+    <script src="js/app/settings.js"></script>
+    <script src="js/app/hub.js"></script>
+    <script src="js/app/library.js"></script>
+    <script src="js/app/browse.js"></script>
+    <script src="js/app/favorites.js"></script>
+    <script src="js/app/modal.js"></script>
+    <script src="js/app/playback.js"></script>
+    <script src="js/app/overlays.js"></script>
+    <script src="js/app/quick.js"></script>
+    <script src="js/app/input.js"></script>
+    <script src="js/app/link.js"></script>
+    <script src="js/app/ho-search-pad.js"></script>
+    <script src="js/app/ho-radio228.js"></script>
+    <script src="js/app/ho-smart-audio-rc2.js"></script>
+    <script src="js/app/ho-audio.js"></script>
+<script src="js/app/mushaf-bridge.js"></script>
+    <script src="js/app/ho-youtube226.js"></script>
+    <script src="js/ho227-splash.js"></script>
+    <script src="js/app/ho-modern-rc2.js"></script>
+    <script src="js/app/ho-rc5.js"></script>
+    <script src="js/foxxum-port.js?v=010"></script>
+    <script src="js/app/start.js"></script>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs><linearGradient id="ho224-gold" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0" stop-color="#8c6828"/><stop offset=".4" stop-color="#b58b3e"/><stop offset=".75" stop-color="#d4af60"/><stop offset="1" stop-color="#f2d998"/></linearGradient></defs></svg>
+<script src="js/app/ho-light-rc4.js"></script>
+<script src="js/app/ho-idle-saver.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+/* HO 2.2.8 — station catalog, isolated from the playback engines. */
+var HO228Radio=(function(){
+ var cacheKey='ho228.radio.catalog', lastKey='ho228.audio.last.';
+ var fixed=[{id:'ho-cairo',name:'إذاعة القرآن الكريم من القاهرة',url:'https://stream.radiojar.com/8s5u5tpdtwzuv',official:1,category:'official',aliases:['https://n12.radiojar.com/8s5u5tpdtwzuv','https://service.webvideocore.net/CL1olYogIrDWvwqiIKK7eCxOS4PStqG9DuEjAr2ZjZQtvS3d4y9r0cvRhvS17SGN/a_7a4vuubc6mo8.m3u8']},{id:'ho-saudi',name:'إذاعة القرآن الكريم من السعودية',url:'https://stream.radiojar.com/0tpy1h0kxtzuv',official:2,category:'official',aliases:['https://n01.radiojar.com/0tpy1h0kxtzuv']}];
+ function name(s){return String(s||'').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/[\u2600-\u27bf\ud800-\udfff\u200d\ufe0f]/g,'').replace(/^[\s*#|•·_–—-]+|[\s*#|•·_–—-]+$/g,'').replace(/\s+/g,' ').trim();}
+ function norm(s){return name(s).toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[^\w\u0600-\u06ff]+/g,' ').trim();}
+ function translation(s){return /ترجم|translation|translated|terjemah|traduction|traducci[oó]n|übersetzung|tarjama/i.test(norm(s));}
+ function url(s){return typeof s==='string'&&/^https?:\/\/[a-z0-9.-]+(?::\d+)?(?:\/|$)/i.test(s)&&!/[\s<>"']/g.test(s);}
+ function safe(x){if(!x||!url(x.url)||translation(x.name))return null;var n=name(x.name).replace(/^radio\s*[-:–—]?\s*/i,'').replace(/^omniradio\s*[-:–—]?\s*/i,'').trim();if(!n)return null;var y=Object.assign({},x,{name:n,aliases:(x.aliases||[]).slice(),legacyIds:(x.legacyIds||[]).slice()});if(!y.category)y.category=/درس|دروس|تفسير|محاضر|فتاو|رقية|talk|lecture|ruqyah|tafsir/i.test(n)?'talks':'recitations';return y;}
+ function combine(rows){var seen={}, byName={}, result=[];fixed.concat(rows||[]).forEach(function(x){var y=safe(x);if(!y)return;var u=y.url.replace(/^http:/,'https:').replace(/\?.*$/,'').replace(/\/$/,'');var n=norm(y.name);var key=seen[u]||byName[n];if(key){key.aliases=(key.aliases||[]).concat([y.url]).filter(function(v,i,ar){return v!==key.url&&ar.indexOf(v)===i;});if(y.id&&y.id!==key.id)key.legacyIds=(key.legacyIds||[]).concat([y.id]).filter(function(v,i,ar){return ar.indexOf(v)===i;});return;}seen[u]=y;byName[n]=y;result.push(y);});return result.sort(function(a,b){return (a.official||99)-(b.official||99)||norm(a.name).localeCompare(norm(b.name));});}
+ function read(){try{return combine(JSON.parse(localStorage.getItem(cacheKey)||'[]'));}catch(e){return combine([]);}}
+ function write(rows){try{localStorage.setItem(cacheKey,JSON.stringify(rows));}catch(e){}}
+ function omni(rows){return (Array.isArray(rows)?rows:[]).filter(function(x){return x&&x.lastcheckok===1&&/omniradio/i.test(x.name)&&/islam|quran|religious/i.test(x.tags||'')&&/^https:\/\//i.test(x.url_resolved||x.url||'')&&!translation(x.name);}).map(function(x){return {id:'rb-'+x.stationuuid,name:x.name,url:x.url_resolved||x.url,category:/khalid|خالد|lecture|tafsir|ruqyah|رقية|تفسير/i.test(x.name)?'talks':'recitations'};});}
+ function last(kind){try{return JSON.parse(localStorage.getItem(lastKey+kind)||'null');}catch(e){return null;}}
+ function save(kind,x,reader){try{localStorage.setItem(lastKey+kind,JSON.stringify({id:x.id||null,url:x.url,name:x.name,reader:reader||null}));}catch(e){}}
+ return {combine:combine,read:read,write:write,omni:omni,translation:translation,name:name,norm:norm,last:last,save:save};
+})();

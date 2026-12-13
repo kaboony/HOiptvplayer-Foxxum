@@ -1,0 +1,36 @@
+/* RC8 Tizen: paint the shade on the overlay itself (no negative-z pseudo layer).
+   Independent of page/card opacity, theme, and legacy --ov setting. */
+html #player-ui #info {
+    background:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,.65) 34%,rgba(0,0,0,.78) 68%,rgba(0,0,0,.84) 100%) !important;
+    color:#fff !important;
+    isolation:auto;
+}
+html #player-ui #info::before { content:none !important; display:none !important; }
+html #player-ui #info-name,html #player-ui #info-meta,html #player-ui #info-plot,
+html #player-ui #info-epg,html #player-ui #info-tech,html #player-ui #prog-time,
+html #player-ui #info-fav,html #player-ui #info-sleep,
+html #player-ui #info-epg .ie-row,html #player-ui #info-epg .ie-lb,
+html #player-ui #info-epg .ie-tm,html #player-ui #info-epg .ie-nx,
+html #player-ui #info-hints,html #player-ui #info-hints .h {
+    color:#f5f5f5 !important;
+    text-shadow:0 1px 3px rgba(0,0,0,.85) !important;
+}
+html #player-ui #info-hints { background:none !important; border:0 !important; }
+html #player-ui #info-hints .k { color:#fff !important; border-color:rgba(255,255,255,.38) !important; }
+html #player-ui #info-hints .k:not(.r):not(.g):not(.y):not(.b) { background:rgba(0,0,0,.45) !important; }
+html #player-ui #info-state,html #player-ui #info-num,html #player-ui #info-q {
+    color:#fff !important; background:rgba(0,0,0,.60) !important;
+    border:1px solid var(--a2); text-shadow:none !important;
+}
+html #player-ui #prog { background:rgba(255,255,255,.28) !important; }
+html #player-ui #ho-rc3-player-select { color:#fff !important; background:rgba(0,0,0,.65) !important; }
+/* Playback side menus need their own shade as well. Keep the themed row surfaces
+   and selection rules; the global quick menu outside playback is unchanged. */
+html.playing #quick,html.playing #player-ui #chlist,html.playing #player-ui #guide {
+    background:linear-gradient(to right,rgba(0,0,0,.88),rgba(0,0,0,.76)) !important;
+    color:#fff !important; isolation:auto;
+}
+html.playing #quick::before,html.playing #player-ui #chlist::before,html.playing #player-ui #guide::before {content:none !important;display:none !important;}
+html.playing #quick-title,html.playing #quick-hint,html.playing #chlist-title,html.playing #chlist-hint,html.playing #guide-title {color:#fff !important; text-shadow:0 1px 3px #000 !important;}
+/* Light Classic rows have no opaque list surface, unlike Modern Ice. */
+html.playing[data-theme="lightsilver"] #quick-ul,html.playing[data-theme="lightsilver"] #chlist-ul,html.playing[data-theme="lightsilver"] #guide-ul {background:#e8e8e8;border-radius:10px;}

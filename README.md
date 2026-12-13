@@ -1,25 +1,8 @@
-# HO IPTV PLAYER — Foxxum 0.0.2 Cloud Test
-Hamza Omar Ali
+# HOiptvplayer Foxxum 0.1.0 Alpha
+Port of the supplied HOiptvplayer Tizen 2.2.9 RC9 source, not a final release. Native HTML5 only; 1280 x 720; Chromium 39 target. Original HTML, icons, splash artwork, theme palettes, catalogs, source management, remote control, audio and Mushaf modules adapted for browser hosting. English default, Arabic selectable. Classic and Modern layouts use precompiled static CSS and flex fallbacks. CSS custom property-driven opacity controls, Samsung AVPlay, Stalker, phone pairing, backup/restore and YouTube are deferred. Original fonts and third-party player bundles are not distributed in this port. Mushaf uses system Arabic text rendering; external Quran and radio endpoints still need actual TV verification. The source notice from RC9 is retained for provenance. `compile-foxxum.cjs` optionally regenerates CSS with Node + postcss from the root directory; no build required to deploy.
 
-Independent diagnostic derived from tested 0.0.1b. Tizen 2.2.9 remains the future UI reference; its source is not included. HTML5 native engine; CE-HTML controls removed from this test. All sample media copied unchanged from 0.0.1b, generated test patterns and tones only. No commercial channel URLs or subscription credentials included.
+## Upgrade the existing public repository
+Back up the working tree first. Do not upload IPTV credentials. Extract the ZIP in the existing repository root; commit and push to main. GitHub Pages already hosts the previous diagnostic at the same URL. Alpha is `index.html`; `diagnostic.html` preserves 0.0.2 and its bundled samples. In Source Menu choose Add demo source to add the provided synthetic local test playlist, or Add source for your authorized provider. The demo contains recorded clips, not live TV. It can be removed normally.
 
-## GitHub Pages
-Create a new empty public repository named `HOiptvplayer-Foxxum` (do not initialize with README). Extract this ZIP into its own folder, not the previous local test folder. From the extracted directory:
-
-```sh
-git init -b main
-git add .
-git commit -m "HOiptvplayer Foxxum 0.0.2 Cloud Test"
-git remote add origin https://github.com/kaboony/HOiptvplayer-Foxxum.git
-git push -u origin main
-```
-
-In repository Settings > Pages select Deploy from a branch, main, /(root), Save. Once GitHub reports the deployment successful, use the published HTTPS URL (expected: https://kaboony.github.io/HOiptvplayer-Foxxum/). Do not upload any private provider files or secrets. The page contains no remote libraries, telemetry, backend or proxy. GitHub Pages hosts only this diagnostic and small synthetic media files, not IPTV traffic. Its terms/limits apply.
-
-## TV test
-Open HTTPS page from Web App Tester. If it fails, test HTTP URL; it may redirect to HTTPS and is not guaranteed to work. If both fail, do not change firmware or disable security; test alternative hosting. If page opens, press Host test: marker + HTTP 200 verifies same-origin XHR. Then try MP4 720p, HLS (recorded VOD), TS (recorded file), MP3, AAC. Stop the laptop server and shut down laptop; repeat to verify independence. Pause/resume and seek +/-30 on MP4; Back exits full screen. Storage write/read: close and reopen exact same origin, then Read. Different protocol/domain has separate storage.
-
-Optional direct URL: only use authorized streams. HTTPS page may block HTTP streams; try HTTPS provider first. Test API checks only authentication using provider player_api.php, not the channel catalogue. Credentials are not stored by the app, sent directly to entered provider, and fields cleared upon request; browser/network/provider can retain logs. On an HTTP page or provider, repeat Test API within 20 seconds only if accepting unencrypted transport risk; prefer HTTPS. HTTP status 0 is inconclusive (CORS, TLS, mixed content or network). No relay. Never share screenshots of credentials or private URLs. No bypass of browser security.
-
-## Known limits
-Chromium 39 user agent on the target TV; real cloud TLS and media behavior not tested here. HLS local sample is VOD, not live. TS/AAC may expose implausible duration; UI suppresses values over 24h, and disables seek for unknown/implausible duration. No full port yet. No deployment is performed by this ZIP.
+## Important limitations
+GitHub Pages hosts only static files; no proxy or backend is included. Direct Xtream and M3U catalog requests need provider CORS permission and compatible HTTPS. HTTP sources may be blocked when the page is HTTPS; do not disable security or send credentials to an unknown relay. Data saved to localStorage/IndexedDB on the television is not encrypted; never use a shared device for sensitive credentials and never commit them to GitHub. HLS/TS video support already established on this TV for test assets; the actual provider streams and catalog are not verified. Some settings/visual effects and actual device performance remain untested. Browser automation was attempted but navigation was blocked by environment policy (ERR_BLOCKED_BY_ADMINISTRATOR). JavaScript was parsed against ES5 and package references checked; neither real television nor end-to-end browser execution was verified. Test demo, remote, source API, radio, Quran/Mushaf, storage, and laptop-off use before adoption. The source is not modified outside this package.

@@ -1,0 +1,21 @@
+/* 720p, Chromium 39: grid fallbacks, safe areas and lightweight effects. */
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+#av-player{display:none!important}
+#html-video{width:100%;height:100%;left:0;top:0;right:0;bottom:0;z-index:0}
+html #hub #hub-list{display:flex!important;flex-wrap:nowrap!important;min-height:0;max-height:100%;width:100%!important}
+html #hub #hub-list .tile{flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;overflow:hidden}
+html[data-identity="modern"] #hub #hub-list{display:flex!important;flex-wrap:wrap!important;align-content:stretch!important;justify-content:center!important;height:100%!important}
+html[data-identity="modern"] #hub #hub-list .tile{flex:0 0 18%!important;width:18%!important;height:65%!important;margin:.4% .6%!important}
+html[data-identity="modern"] #hub #hub-list .t-sources,html[data-identity="modern"] #hub #hub-list .t-settings{flex:0 0 46%!important;height:25%!important;display:flex!important;flex-direction:row!important}
+html[data-identity="modern"] #hub #hub-list .t-sources .svgart,html[data-identity="modern"] #hub #hub-list .t-settings .svgart{width:20%!important;height:80%!important;margin:0!important}
+html #tool-list,.src-list,#theme-grid{display:flex!important;flex-wrap:wrap!important}
+.src-list>*,#tool-list>*{width:31%!important;margin:1%!important}
+#theme-grid>*{width:15%!important;margin:.8%!important}
+html .ho225-tv-dust{display:none!important}html .ho225-tv-wave{animation-duration:70s!important}
+html .ho-rc4-glow{filter:none!important;opacity:.12!important}
+html #ho-audio-list li{width:100%!important}
+html[dir="rtl"] .row,html[dir="rtl"] .srow,html[dir="rtl"] #group-list,html[dir="rtl"] #channel-list{text-align:right}
+html .flow226 .flow-fill{opacity:1}html .flow226 .flow-outline path{animation-fill-mode:both}
+html .ho-pad-row>button{margin:2px!important}
+html #hub .topbar,html #ho-audio .topbar{padding-left:30px!important;padding-right:30px!important}
+html #hub #hub-list .tname{font-size:21px!important}html #hub #hub-list .tcount{font-size:14px!important}

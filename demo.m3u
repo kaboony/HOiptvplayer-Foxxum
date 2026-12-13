@@ -1,0 +1,11 @@
+#EXTM3U
+#EXTINF:-1 group-title="Playback Test",HLS test (recorded)
+media-001b/hls/index.m3u8
+#EXTINF:-1 group-title="Playback Test",TS test (recorded)
+media-001b/test.ts
+#EXTINF:-1 group-title="Movies",MP4 360p test
+media-001b/test-360.mp4
+#EXTINF:-1 group-title="Movies",MP4 720p test
+media-001b/test-720.mp4
+#EXTINF:-1 group-title="Movies",MP4 1080p test
+media-001b/test-1080.mp4

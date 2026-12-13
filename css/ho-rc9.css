@@ -1,0 +1,23 @@
+/* RC9: status panel is opaque independently of UI transparency and video plane. */
+html #player-ui #reconnect {
+  background:#17191e !important;
+  background:linear-gradient(135deg,var(--rc9-status-base,#17191e),var(--rc9-status-end,#24272e)) !important;
+  border:2px solid var(--a2) !important; opacity:1 !important;
+  color:var(--rc9-status-text,#fff) !important; box-shadow:0 8px 22px rgba(0,0,0,.40) !important;
+  z-index:40; isolation:auto; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+  max-width:92vw; min-width:min(620px,90vw);
+}
+html #player-ui #reconnect #rc-title,html #player-ui #reconnect #rc-sub {
+  color:var(--rc9-status-text,#fff) !important; -webkit-text-fill-color:var(--rc9-status-text,#fff) !important;
+  opacity:1 !important; text-shadow:none !important;
+}
+html #player-ui #reconnect #rc-title {white-space:normal;overflow-wrap:break-word;}
+html #player-ui #reconnect #rc-bar {background:var(--rc9-status-track,rgba(255,255,255,.25)) !important;}
+html #player-ui #reconnect .rc-spin {border-bottom-color:var(--rc9-status-track,rgba(255,255,255,.25));border-left-color:var(--rc9-status-track,rgba(255,255,255,.25));}
+html #player-ui #reconnect.rc-fatal .rc-spin {border-color:var(--warn) !important;}
+html #player-ui #net-chip {background:var(--rc9-status-base,#17191e) !important;color:var(--rc9-status-text,#fff) !important;border-color:var(--a2) !important;}
+/* Focus must appear immediately; only the primary card transform is animated. */
+html #settings-list,html #ho-rc2-settings-categories,html #quick-ul,html #chlist-ul,html #guide-ul,html #ho-rc5-audio-side {scroll-behavior:auto !important;}
+html #ho-rc2-settings-categories button,html #quick-ul li,html #chlist-ul li,html #guide-ul li {transition:none !important;animation:none !important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5) {transition:transform .14s ease-out !important;}
+html.noanim[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5){transition:none !important;}

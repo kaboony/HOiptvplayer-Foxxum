@@ -1,0 +1,41 @@
+/* Opacity controls set alpha of surfaces only, never their children. */
+html[data-identity] #hub #hub-list .tile:nth-child(n),html[data-identity] #hub #hub-switch,html[data-identity] #settings-box .srow,html[data-identity] #group-list li,html[data-identity] #channel-list li:not(.empty),html[data-identity] #ho-audio #ho-audio-list li,html[data-identity] #ho-audio .ho-searchbar button{background:var(--rc5-card,var(--panel))!important;background-image:none!important;}
+html[data-identity] #hub #hub-list .tile.cursor,html[data-identity] #settings-box .srow.cursor,html[data-identity] #group-list li.cursor,html[data-identity] #channel-list li.cursor,html[data-identity] #ho-audio #ho-audio-list li.sel,html[data-identity] #ho-audio .ho-searchbar button.ho-remote-focus{background:var(--rc5-selected,var(--panel2))!important;}
+html[data-identity] #group-list,html[data-identity] #channel-list,html[data-identity] #settings-box,html[data-identity] #ho-audio #ho-audio-list,html[data-identity] #ho-audio .ho-now,html[data-identity] #ho-rc5-audio-side{background:var(--rc5-page,var(--panel))!important;}
+html.rc5-sheen[data-identity] #hub #hub-list .tile,html.rc5-sheen[data-identity] #settings-box .srow,html.rc5-sheen[data-identity] #ho-audio #ho-audio-list li,html.rc5-sheen[data-identity] #ho-audio .ho-searchbar button{background-image:linear-gradient(155deg,rgba(255,255,255,.11),transparent 42%)!important;}
+/* Fast focus; animate transforms only on primary Modern cards. */
+html[data-identity] #group-list li,html[data-identity] #channel-list li,html[data-identity] #ho-audio-list li,html[data-identity] #settings-box .srow,html[data-identity] #ho-rc5-audio-side button{transition:none!important;animation:none!important;filter:none!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5){transition:transform .18s ease-out!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(n+6){transform:none!important;transition:none!important;}
+html.noanim[data-identity] #hub #hub-list .tile,html.noanim[data-identity] #hub #hub-list .tile.cursor{transition:none!important;animation:none!important;}
+/* Three columns in reading order; physical RTL mirrors via inherited direction. */
+html #ho-audio .ho-audio-panel{width:95%!important;max-width:none!important;}
+html #ho-audio .ho-audio-layout{display:flex!important;flex-direction:row!important;direction:inherit!important;align-items:stretch;gap:1vw!important;height:72vh!important;max-height:none!important;}
+html #ho-audio #ho-rc5-audio-side{flex:0 0 23%;min-width:0;box-sizing:border-box;height:100%;overflow-y:auto;overflow-x:hidden;padding:.5vh .5vw;border:1px solid var(--line);border-radius:10px;}
+html #ho-audio #ho-rc5-audio-side .ho-searchbar{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;margin:0!important;gap:0!important;width:100%!important;}
+html #ho-audio #ho-rc5-audio-side button{display:block;box-sizing:border-box;flex:none!important;width:100%!important;min-height:5.2vh!important;margin:0 0 .5vh!important;padding:.65vh .6vw!important;border-radius:7px;font-size:clamp(13px,1.25vw,23px);text-align:start;color:var(--txt);white-space:normal;line-height:1.2;}
+html #ho-audio #ho-rc5-audio-side button[hidden]{display:none!important;}
+html #ho-audio #ho-rc5-audio-side button.ho-remote-focus{border:2px solid var(--a2)!important;box-shadow:inset 0 0 0 1px var(--a2)!important;outline:none!important;}
+html #ho-audio #ho-audio-list{display:flex!important;flex:1.4 1 0!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;min-width:0!important;width:0!important;height:100%!important;overflow:hidden!important;padding:.4vh .4vw!important;gap:0!important;border-radius:10px;}
+html #ho-audio #ho-audio-list li{display:flex!important;flex:0 0 calc(12.5% - .5vh)!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0 0 .5vh!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;padding:.35vh .6vw!important;box-sizing:border-box!important;border-radius:7px;line-height:1.25!important;text-align:start!important;}
+html #ho-audio #ho-audio-list li span{display:block!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important;text-align:start!important;font-size:clamp(13px,1.35vw,24px);}
+html #ho-audio #ho-audio-list li img{flex:none;width:3vw!important;height:4.5vh!important;object-fit:contain;margin:0 .5vw 0 0!important;}
+html[dir="rtl"] #ho-audio #ho-audio-list li img{margin:0 0 0 .5vw!important;}
+html #ho-audio .ho-now{flex:1 1 0!important;min-width:0!important;width:0!important;height:100%!important;box-sizing:border-box!important;}
+html #ho-audio .rc5-audio-focus{outline:2px solid var(--a2)!important;outline-offset:-2px;}
+html #ho-audio #ho-audio-hint{margin:.6vh 0!important;}
+/* Saver is always opaque, themed, and uses accessible contrast on light palettes. */
+html[data-identity="classic"] #ho224-saver.ho224-on{background:var(--bg)!important;background-image:var(--rc5-saver-image,none)!important;}
+html[data-theme="lightsilver"] #ho224-saver.ho224-on{background:#30343a!important;}
+html[data-theme="modern-ice"] #ho224-saver.ho224-on{background:var(--ho-rc2-dark)!important;}
+html[data-theme="lightsilver"] .rc5-saver-classic{opacity:.38;}
+html[data-theme="lightsilver"] #ho224-saver .ho224-timebox,html[data-theme="lightsilver"] #ho224-saver #ho224-saver-time,html[data-theme="lightsilver"] #ho224-saver #ho224-saver-date,html[data-theme="lightsilver"] #ho224-saver #ho225-saver-ap,html[data-theme="lightsilver"] #ho224-saver #ho228-saver-info,html[data-theme="modern-ice"] #ho224-saver .ho224-timebox,html[data-theme="modern-ice"] #ho224-saver #ho224-saver-time,html[data-theme="modern-ice"] #ho224-saver #ho224-saver-date,html[data-theme="modern-ice"] #ho224-saver #ho225-saver-ap,html[data-theme="modern-ice"] #ho224-saver #ho228-saver-info{color:#f4f6ff!important;text-shadow:none!important;}
+html.noanim .ho-rc4-glow{transition:none!important;transform:none!important;opacity:.12!important;}
+html[data-motion="low"] #ho224-saver .ho228-pulse{animation:none!important;}
+
+/* Pause the covered original scene and respect Classic motion intensity too. */
+html.ho224-saver-active #bg *,html.ho-rc2-suspended #bg *,html.ho-rc2-suspended #ho224-saver *{animation-play-state:paused!important;}
+html[data-motion="low"] .ho225-tv-wave{animation-duration:85s!important;}
+html[data-motion="low"] .ho225-tv-dust{animation-duration:34s!important;}
+html[data-motion="high"] .ho225-tv-wave{animation-duration:40s!important;}
+html[data-motion="high"] .ho225-tv-dust{animation-duration:13s!important;}

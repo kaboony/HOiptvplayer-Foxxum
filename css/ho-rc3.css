@@ -1,0 +1,33 @@
+/* RC3: independent fixed grid rows, translucent Modern surfaces, shared moving scene. */
+html[data-theme="modern-midnight"]{--p-rgb:22,42,77;--p2-rgb:27,50,88}
+html[data-theme="modern-aurora"]{--p-rgb:48,32,71;--p2-rgb:57,41,86}
+html[data-theme="modern-ocean"]{--p-rgb:18,52,62;--p2-rgb:24,68,79}
+html[data-theme="modern-graphite"]{--p-rgb:41,45,52;--p2-rgb:52,57,66}
+html[data-theme="modern-emerald"]{--p-rgb:25,61,49;--p2-rgb:36,80,67}
+html[data-theme="modern-crimson"]{--p-rgb:67,21,29;--p2-rgb:80,32,42}
+html[data-theme="modern-copper"]{--p-rgb:72,48,38;--p2-rgb:86,59,48}
+html[data-theme="modern-ice"]{--p-rgb:226,231,238;--p2-rgb:212,221,232}
+html[data-identity="modern"]{--panel:rgba(var(--p-rgb),.63);--panel2:rgba(var(--p2-rgb),.67);--ho223-glass:rgba(var(--p-rgb),.59);--rc3-list:rgba(var(--p-rgb),.24);--rc3-focus:rgba(var(--p2-rgb),.73);--rc3-popup:rgba(var(--p-rgb),.88)}
+html[data-theme="modern-ice"]{--panel:rgba(var(--p-rgb),.78);--panel2:rgba(var(--p2-rgb),.83);--ho223-glass:rgba(var(--p-rgb),.78);--rc3-focus:rgba(var(--p2-rgb),.88)}
+html[data-identity="modern"] #bg{background:radial-gradient(ellipse at 16% 12%,rgba(var(--p2-rgb),.72),var(--bg) 72%)!important}
+html[data-identity="modern"] #hub #hub-list{display:grid!important;grid-template-columns:repeat(15,minmax(0,1fr));grid-template-rows:minmax(0,3.5fr) minmax(0,1fr);gap:3.3vh 1vw!important;align-content:center;align-items:center;justify-items:stretch;height:86%!important;padding:2vh 2vw!important;direction:inherit!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5){grid-column:span 3;grid-row:1;min-width:0!important;width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;transform:scale(.97)!important;flex:none!important;background:linear-gradient(145deg,rgba(var(--p2-rgb),.56),rgba(var(--p-rgb),.62))!important;transition:transform .28s cubic-bezier(.22,.61,.36,1),border-color .22s ease,box-shadow .22s ease!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5).cursor{height:100%!important;transform:scale(1.035)!important;max-width:none!important;background:rgba(var(--p2-rgb),.72)!important;z-index:2;box-shadow:inset 0 0 0 2px var(--a2),0 5px 22px rgba(0,0,0,.22)!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(n+6){grid-column:span 5;grid-row:2;align-self:center;width:100%!important;max-width:none!important;height:90%!important;transform:none!important;flex:none!important;background:var(--panel)!important;transition:border-color .2s ease,box-shadow .2s ease!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(n+6).cursor{transform:none!important;box-shadow:inset 0 0 0 2px var(--a2)!important;}
+html[data-identity="modern"] .screen,html[data-identity="modern"] .content,html[data-identity="modern"] #ho-audio .ho-audio-panel{background-color:transparent!important}
+html[data-identity="modern"] #group-list,html[data-identity="modern"] #channel-list,html[data-identity="modern"] #ho-audio #ho-audio-list,html[data-identity="modern"] #settings-box{background:var(--rc3-list)!important;}
+html[data-identity="modern"] #ho-audio .ho-now,html[data-identity="modern"] #settings-box .srow,html[data-identity="modern"] #group-list li,html[data-identity="modern"] #channel-list li:not(.empty),html[data-identity="modern"] #ho-audio #ho-audio-list li,html[data-identity="modern"] #ho-audio .ho-searchbar button{background:var(--panel)!important;}
+html[data-identity="modern"] #settings-box .srow.cursor,html[data-identity="modern"] #group-list li.cursor,html[data-identity="modern"] #channel-list li.cursor,html[data-identity="modern"] #ho-audio #ho-audio-list li.sel{background:var(--rc3-focus)!important;}
+html[data-identity="modern"] #modal .mbox,html[data-identity="modern"] .ho-pad-box{background:var(--rc3-popup)!important;}
+html[data-identity="modern"] #settings-box[data-pane="categories"] .srow.cursor{border-color:var(--line)!important;box-shadow:none!important;background:var(--panel)!important;}
+html[data-identity="modern"] #settings-box[data-pane="details"] #ho-rc2-settings-categories button.active{box-shadow:none;border-color:var(--line);background:var(--panel2);}
+html[data-identity="modern"] #settings-box[data-pane="categories"] #ho-rc2-settings-categories button.active{box-shadow:inset 0 0 0 3px var(--a2);}
+html[data-identity="modern"] #settings-box .srow .arr{display:none}
+html[data-identity="modern"].noanim #hub #hub-list .tile{transition:none!important;}
+#ho-rc3-player-select{font:inherit;font-size:clamp(14px,1.3vw,24px);color:var(--txt);background:var(--panel2);border:1px solid var(--a2);border-radius:10px;padding:.5em .65em;white-space:normal;text-align:center;cursor:pointer;}
+#quick-ul{overflow-y:auto;position:relative;scroll-behavior:auto;}
+
+html[data-identity="modern"] #hub #hub-list .tile .svgart svg [stroke="currentColor"]{stroke:var(--a2)!important;}
+html[data-identity="modern"] #hub #hub-list .tile .svgart svg [fill="currentColor"]{fill:var(--a2)!important;}
+/* Explicit offsets for Tizen 5's Chromium engine (no dependency on CSS inset). */

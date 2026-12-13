@@ -1,0 +1,4 @@
+RC9 Tizen
+Opaque themed connection/buffering/retry status panel and network chip independent of UI alpha. Reuse settings rows/category buttons while navigating. Defer new ambient light targets during active arrow input. Preserve native playback APIs and preferences. Linux also receives RC8 playback shade. Device performance and native video composition require real device testing.
+
+Chromium mock UI checks: 82/82 (72 status color/opacity/contrast and 10 settings navigation/node reuse). Native playback and performance not tested.

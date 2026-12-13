@@ -1,0 +1,8 @@
+/* RC7 Tizen: original 2.2.8 animation, fixed Midnight Gold palette.
+   Explicit TV bounds and a separate credit block avoid old WebKit flex/absolute quirks. */
+html #splash{--bg:#050608;--a1:#65552b;--a2:#D4AF37;--txt:#f1f1f1;--ho-metal-base:#D4AF37;--ho-metal-dark:#977022;--ho-metal-highlight:#fff0b2;position:absolute;top:0;right:0;bottom:0;left:0;background:#050608!important;color:#D4AF37!important}
+html #splash .flow226{position:absolute;top:0;right:0;bottom:0;left:0;display:block;box-sizing:border-box;background:#050608!important;color:#D4AF37!important}
+html #splash .flow-center-tv{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center}
+html #splash .flow-mark{margin:0 auto}
+html #splash .flow-fill{filter:none!important;-webkit-filter:none!important}
+html #splash .flow-credit{position:absolute!important;top:auto;bottom:5%;left:0;right:0;width:24vh;max-width:80%;margin:0 auto!important;text-align:center;color:rgba(241,241,241,.68)!important;font-weight:400;transform:none;white-space:nowrap}

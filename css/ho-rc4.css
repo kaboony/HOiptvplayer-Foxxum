@@ -1,0 +1,27 @@
+/* RC4: settings layout is identity-independent; colours remain theme-specific. */
+html #settings-box[data-pane]{display:flex;gap:1.5vw;width:92vw!important;max-width:none!important;padding:1.5vh 1.5vw!important;overflow:hidden!important}
+html #settings-box[data-pane] #settings-list{flex:1;min-width:0;overflow-y:auto;height:100%;padding:0 1vw;position:relative;}
+html #settings-box[data-pane] #settings-list .srow{margin:0 0 .65vh;min-height:6.8vh;}
+html #settings-box[data-pane] .srow .arr{display:none;}
+html #settings-box[data-pane="categories"] .srow.cursor{border-color:var(--line)!important;box-shadow:none!important;background:var(--panel)!important;}
+html #settings-box[data-pane="details"] #ho-rc2-settings-categories button.active{box-shadow:none;border-color:var(--line);background:var(--panel2);}
+html #settings-box[data-pane="categories"] #ho-rc2-settings-categories button.active{box-shadow:inset 0 0 0 3px var(--a2);}
+#ho-rc2-settings-categories button{cursor:pointer;}
+.ho-rc4-light{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none;z-index:0;}
+#bg .ho-rc4-light{display:none;}
+html[data-identity="modern"] #bg .ho-rc4-light{display:block;}
+.ho-rc4-glow{position:absolute;width:100%;height:115%;pointer-events:none;background-repeat:no-repeat;opacity:.23;will-change:transform,opacity;}
+.ho-rc4-glow.g0{top:-32%;left:-28%;background:radial-gradient(ellipse at center,var(--a2),transparent 66%);}
+.ho-rc4-glow.g1{top:20%;left:27%;background:radial-gradient(ellipse at center,var(--a1),transparent 65%);opacity:.16;}
+.ho-rc4-glow.g2{top:-20%;left:35%;background:radial-gradient(ellipse at center,var(--a2),transparent 61%);opacity:.12;}
+html[data-identity="modern"] #bg{background:var(--bg)!important;}
+html.playing #bg .ho-rc4-light,html.mini #bg .ho-rc4-light{display:none!important;}
+/* Saver is opaque and paints its own light layers; never elevate the page background. */
+html.ho224-saver-active #bg{visibility:hidden!important;}
+html #ho224-saver.ho224-on{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;background:var(--bg)!important;z-index:2147483646!important;opacity:1!important;}
+html[data-identity="modern"] #ho224-saver.ho224-on{background:var(--ho-rc2-dark)!important;}
+html[data-theme="lightsilver"] #ho224-saver.ho224-on{background:#30343a!important;}
+html[data-theme="lightsilver"] #ho224-saver .ho224-timebox,html[data-theme="lightsilver"] #ho224-saver #ho224-saver-time,html[data-theme="lightsilver"] #ho224-saver #ho224-saver-date,html[data-theme="lightsilver"] #ho224-saver #ho225-saver-ap,html[data-theme="lightsilver"] #ho224-saver #ho228-saver-info{color:#f4f6ff!important;}
+html.ho224-saver-active body > :not(#ho224-saver){visibility:hidden!important;}
+html.noanim .ho-rc4-glow{transition:none!important;transform:none!important;}
+@media(prefers-reduced-motion:reduce){.ho-rc4-glow{transition:none!important;transform:none!important;}}

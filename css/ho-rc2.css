@@ -1,0 +1,59 @@
+/* RC2 Modern: independent palette, fixed-order focus expansion, rasterized glass. */
+html[data-identity="modern"]{--ho223-glass:var(--panel);--ho-metal-base:var(--a2);--ho-metal-dark:var(--a1);--ho-metal-highlight:var(--txt);--line:rgba(200,220,250,.25);--mute:var(--txt);--glass:var(--panel);--gold:var(--a2);--c1:var(--panel);--c2:var(--panel2);--glow:var(--a2);--ho-rc2-dark:#080e21}
+html[data-theme="modern-midnight"]{--bg:#080E21;--panel:#162A4D;--panel2:#1B3258;--a1:#162A4D;--a2:#477DFF;--txt:#E1E9FF;--ho-rc2-dark:#080E21}
+html[data-theme="modern-aurora"]{--bg:#100D20;--panel:#302047;--panel2:#392956;--a1:#302047;--a2:#A17AFF;--txt:#EBE0FF;--ho-rc2-dark:#100D20}
+html[data-theme="modern-ocean"]{--bg:#07171F;--panel:#12343E;--panel2:#18444F;--a1:#12343E;--a2:#46CDDD;--txt:#CBEFF3;--ho-rc2-dark:#07171F}
+html[data-theme="modern-graphite"]{--bg:#101114;--panel:#292D34;--panel2:#343942;--a1:#292D34;--a2:#929CAC;--txt:#EEEEEE;--ho-rc2-dark:#101114}
+html[data-theme="modern-emerald"]{--bg:#091713;--panel:#193D31;--panel2:#245043;--a1:#193D31;--a2:#64C99A;--txt:#DCEFE6;--ho-rc2-dark:#091713}
+html[data-theme="modern-crimson"]{--bg:#18090E;--panel:#43151D;--panel2:#50202A;--a1:#43151D;--a2:#DC5264;--txt:#F5DDE0;--ho-rc2-dark:#18090E}
+html[data-theme="modern-copper"]{--bg:#18110F;--panel:#483026;--panel2:#563B30;--a1:#483026;--a2:#C88C61;--txt:#F2DDC8;--ho-rc2-dark:#18110F}
+html[data-theme="modern-ice"]{--bg:#9BA7B6;--panel:#E2E7EE;--panel2:#D4DDE8;--a1:#BECBDC;--a2:#587DAD;--txt:#192A3D;--line:#8394AA;--ho-rc2-dark:#1B293B;color-scheme:light;--ok:#17643b;--warn:#a51d38}
+html[data-identity="modern"] #bg{background:radial-gradient(ellipse at 12% 12%,var(--panel2),var(--bg) 72%)!important}
+html[data-identity="modern"] #bg .ho225-tv-scene{display:none!important}
+html[data-identity="modern"] #hub .content.center>div{width:100%;height:100%;justify-content:center}
+html[data-identity="modern"] #hub #hub-list{height:100%;display:grid!important;grid-template-columns:repeat(15,minmax(0,1fr));grid-template-rows:minmax(0,3fr) minmax(0,1fr);gap:1.4vh .9vw!important;padding:1vh 1.5vw!important;align-items:stretch;direction:inherit!important}
+/* Main card width responds in place; secondary cards occupy a separate row. */
+html[data-identity="modern"] #hub #hub-list{display:flex!important;flex-wrap:wrap!important;align-content:center;align-items:center;justify-content:center;gap:1.5vh .85vw!important}
+html[data-identity="modern"] #hub #hub-list .tile{flex:1 1 14%!important;width:auto!important;height:69%!important;min-height:0!important;max-width:none!important;margin:0!important;border:1px solid var(--line)!important;background:linear-gradient(145deg,var(--panel2),var(--panel))!important;box-shadow:0 12px 35px #0003!important;padding:2vh .6vw!important;transition:flex-grow .2s ease,height .2s ease,border-color .15s ease!important;border-radius:1.7vw!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5){flex-basis:15%!important;max-width:27%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5).cursor{flex-grow:2.35!important;height:78%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(n+6){height:16%!important;flex:0 0 29%!important;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;padding:1vh 1vw!important;gap:1vw;border-radius:1vw!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(n+6) .svgart{width:3vw!important;min-width:3vw;height:100%!important;max-height:100%!important;margin:0!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(n+6)>div:last-child{min-height:0;display:block;text-align:start;width:auto}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(n+6) .tcount{display:none}
+html[data-identity="modern"] #hub #hub-list .tile.cursor{border-color:var(--a2)!important;box-shadow:0 0 0 2px var(--a2),0 0 26px var(--a2)!important}
+html[data-identity="modern"] #hub #hub-list .tile .svgart{color:var(--a2)!important;filter:none!important;max-height:45%!important}
+html[data-identity="modern"] .topbar,html[data-identity="modern"] .hints{background:var(--panel)!important;border-color:var(--line)!important;color:var(--txt)!important}
+html[data-identity="modern"] .clock{background:var(--panel2)!important;color:var(--txt)!important;border:1px solid var(--line)!important;border-radius:14px!important}
+html[data-identity="modern"] #group-list,html[data-identity="modern"] #channel-list,html[data-identity="modern"] #ho-audio-list,html[data-identity="modern"] .ho-now,html[data-identity="modern"] #settings-box,html[data-identity="modern"] .mbox,html[data-identity="modern"] .ho-pad-box,html[data-identity="modern"] #quick-ul,html[data-identity="modern"] #chlist-ul,html[data-identity="modern"] #guide-ul,html[data-identity="modern"] .form-box,html[data-identity="modern"] .src,html[data-identity="modern"] .tool{background:var(--panel)!important;border-color:var(--line)!important;border-radius:18px!important;color:var(--txt)!important;}
+html[data-identity="modern"] #group-list li,html[data-identity="modern"] #channel-list li,html[data-identity="modern"] #ho-audio-list li,html[data-identity="modern"] .srow,html[data-identity="modern"] #quick-ul li,html[data-identity="modern"] .btn,html[data-identity="modern"] .ho-searchbar button{background:var(--panel2)!important;border:1px solid var(--line)!important;border-radius:12px!important;color:var(--txt)!important;}
+html[data-identity="modern"] #group-list li.cursor,html[data-identity="modern"] #channel-list li.cursor,html[data-identity="modern"] #ho-audio-list li.sel,html[data-identity="modern"] .srow.cursor,html[data-identity="modern"] #quick-ul li.cursor,html[data-identity="modern"] .btn.sel,html[data-identity="modern"] .ho-remote-focus{border-color:var(--a2)!important;box-shadow:inset 0 0 0 2px var(--a2)!important}
+html[data-identity="modern"] #settings-box{display:flex;gap:1.5vw;width:92vw!important;max-width:none!important;padding:1.5vh 1.5vw!important;overflow:hidden!important}
+html[data-identity="modern"] #settings-list{flex:1;min-width:0;overflow-y:auto;height:100%;padding:0 1vw;}
+html[data-identity="modern"] #settings-list .srow{margin:0 0 .65vh;min-height:6.8vh}
+#ho-rc2-settings-categories{display:flex;flex-direction:column;width:21%;padding:.6vh .5vw;gap:1vh;overflow:auto;flex:none}
+#ho-rc2-settings-categories button{background:var(--panel2);color:var(--txt);font:inherit;font-size:1.35vw;text-align:start;border:1px solid var(--line);border-radius:10px;padding:1.4vh 1vw;}
+#ho-rc2-settings-categories button.active{border-color:var(--a2);box-shadow:inset 0 0 0 2px var(--a2)}
+html[data-identity="modern"] .shead{color:var(--a2)!important}
+html[data-identity="modern"] .s-desc{color:var(--txt);opacity:.72}
+html[data-identity="modern"] #ho224-saver .ho224-timebox,html[data-identity="modern"] #ho224-saver #ho224-saver-time,html[data-identity="modern"] #ho224-saver #ho224-saver-date,html[data-identity="modern"] #ho224-saver #ho225-saver-ap,html[data-identity="modern"] #ho224-saver #ho228-saver-info{color:#f4f6ff!important;text-shadow:0 2px 12px #000!important}
+html[data-theme="modern-ice"] .word{background:none!important;color:var(--txt)!important;-webkit-text-fill-color:var(--txt)}
+html[data-theme="modern-ice"] .badge{color:var(--txt)!important}
+@media(max-width:700px){html[data-identity="modern"] #hub #hub-list .tile{border-radius:10px!important}#ho-rc2-settings-categories{width:25%}#ho-rc2-settings-categories button{font-size:12px}}
+html[data-identity="modern"] #hub .content:before,html[data-identity="modern"] #ho-audio:before,html[data-identity="modern"] #home #home-box:before{display:none!important}
+html[data-identity="modern"] #settings-list{position:relative}
+html[data-identity="modern"].noanim #hub #hub-list .tile{transition:none!important}
+html[data-identity="modern"] #hub #hub-list .tile .svgart svg{fill:none;stroke-linecap:round;stroke-linejoin:round}
+html[data-identity="modern"] #ho-audio-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+html #ho-audio #ho-audio-actions button[hidden]{display:none!important}
+html[data-identity="modern"] #ho-rc2-settings-categories button{cursor:pointer}
+html[data-identity="modern"] #hub #hub-list .tile{min-width:0!important;box-sizing:border-box}
+/* Offset width calculation retains fixed visual order on older Tizen flex engines. */
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5){flex-basis:13%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5){flex:1 1 17%!important;max-width:27%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5).cursor{flex:1 1 26%!important;max-width:29%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(n+6){flex:0 0 29%!important}
+html[data-identity="modern"] #hub #hub-list .tile{transition:flex-basis .2s ease,height .2s ease,border-color .15s ease!important}
+html[data-identity="modern"].noanim #hub #hub-list .tile{transition:none!important}
+/* RC6: Black & Gold, first Modern palette. */
+html[data-theme="modern-gold"]{--bg:#050608;--panel:#161616;--panel2:#252119;--a1:#8c6828;--a2:#d4af60;--txt:#f1f1f1;--line:rgba(212,175,96,.32);--ho-rc2-dark:#050608;--ho-metal-base:#d4af60;--ho-metal-dark:#8c6828;--ho-metal-highlight:#f2d998}
