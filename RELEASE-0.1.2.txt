@@ -1,0 +1,2 @@
+HOiptvplayer Foxxum 0.1.2 Alpha
+Modern readability: fixed 720p home geometry and larger Modern list text. Playback and privacy logic unchanged from 0.1.1.
