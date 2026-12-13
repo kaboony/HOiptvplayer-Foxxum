@@ -19,3 +19,21 @@ html .flow226 .flow-fill{opacity:1}html .flow226 .flow-outline path{animation-fi
 html .ho-pad-row>button{margin:2px!important}
 html #hub .topbar,html #ho-audio .topbar{padding-left:30px!important;padding-right:30px!important}
 html #hub #hub-list .tname{font-size:21px!important}html #hub #hub-list .tcount{font-size:14px!important}
+
+/* 0.1.1: explicit 5+2 geometry, independent of Grid/flex wrapping. */
+html[data-identity="modern"] #hub #hub-list {display:block!important;position:relative!important;direction:ltr!important;width:100%!important;height:86%!important;padding:0!important;overflow:visible!important;box-sizing:border-box!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(n) {position:absolute!important;display:flex!important;box-sizing:border-box!important;flex:none!important;margin:0!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;right:auto!important;bottom:auto!important;transform:none!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5),html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5).cursor {top:2%!important;width:18%!important;height:70%!important;flex-direction:column!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(1){left:2%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(2){left:21.5%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(3){left:41%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(4){left:60.5%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(5){left:80%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(n+6),html[data-identity="modern"] #hub #hub-list .tile:nth-child(n+6).cursor {top:77%!important;width:46%!important;height:20%!important;flex-direction:row!important;}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(6){left:2%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(7){left:52%!important}
+html[data-identity="modern"] #hub #hub-list .tile:nth-child(-n+5).cursor{transform:scale(1.035)!important;z-index:2!important}
+/* Explicit legacy-safe background; no isolation or CSS variable dependency. */
+html #player-ui #info{background:linear-gradient(to bottom,rgba(5,6,9,.68),rgba(5,6,9,.94))!important;color:#fff!important;}
+html #player-ui #info:before{display:none!important}
+html #player-ui #reconnect{background:rgba(13,15,20,.96)!important;color:#fff!important;}

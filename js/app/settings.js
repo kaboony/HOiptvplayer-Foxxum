@@ -44,8 +44,9 @@ function settingDefs() {
         { k: 'autoOpenLast', n: 'Open last source on launch', t: 'toggle' },
         { k: 'bgRefresh', n: 'Refresh library in background', t: 'toggle' },
         { k: 'cacheHours', n: 'Library cache lifetime', t: 'cycle', o: [[1, '{n} h'], [6, '{n} h'], [12, '{n} h'], [24, '{n} h'], [72, '{n} h']] },
-        { a: 'tmdb', n: 'TMDB API key (descriptions)' },
+        { i: true, n: hoL('بحث البيانات الخارجي','External metadata search'), v: hoL('متوقف للخصوصية','Disabled for privacy') },
         { h: 'Security' },
+        { i: true, n: hoL('حفظ المصدر','Source storage'), v: foxPrivateSession?hoL('جلسة مؤقتة حتى إعادة التحميل','Session only until reload'):hoL('اختيار عند الإضافة','Choose when adding') },
         { k: 'parental', n: 'Parental lock', t: 'toggle' },
         { k: 'lockCats', n: 'Locked categories', t: 'toggle' },
         { a: 'setpin', n: 'Set PIN' },
@@ -348,8 +349,7 @@ function runAction(a) {
             toast(t('Settings reset'));
             break;
         case 'wipe':
-            eraseAll();
-            toast(t('All data erased'));
+            foxErasePersonal();
             break;
     }
 }

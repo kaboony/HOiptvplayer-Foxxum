@@ -4,7 +4,7 @@
 function loadSources() {
     var list = readJSON(SOURCES_KEY, []);
     try {
-        if (!localStorage.getItem('ho2.migrated')) {
+        if (false && !localStorage.getItem('ho2.migrated')) {
             var old = JSON.parse(localStorage.getItem('mdx_playlists') || '[]');
             if (!list.length && Array.isArray(old)) {
                 list = old.filter(function(p){return p && !p.demo && p.server;}).map(function(p){

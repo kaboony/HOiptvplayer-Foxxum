@@ -116,7 +116,7 @@ function startStream() {
         Player.play(url, { start: start, live: !isVod(it) && !cu, ua: it.ua, referer: it.referer, smartId: JSON.stringify([state.source && state.source.id, it.kind, it.key || it.url || url, cu ? "catchup" : "normal"]) });
     }).catch(function (err) {
         if (token !== state.streamToken) return;
-        console.log('resolve error', err);
+        // Never log provider URLs or raw errors.
         handleError(err);
     });
 }
@@ -205,7 +205,7 @@ function fetchDetail(it, cb) {
         return null;
     }).then(function (d) {
         mergeDetail(it, d);
-        if (!it.plot && (it.kind === 'vod' || it.kind === 'series')) {
+        if (false && !it.plot && (it.kind === 'vod' || it.kind === 'series')) { // no automatic third-party title lookups
             return Tmdb.lookup(it).then(function (d2) { mergeDetail(it, d2); }, function (e) {
                 if (e && e.aborted) throw e;
                 if (e && e.code === 401 && !state.tmdbWarned) { state.tmdbWarned = true; toast(t('TMDB key rejected'), true); }
@@ -380,6 +380,7 @@ function onEnded() {
     if (state.screen !== 'player') return;
     var it = curItem();
     if (!isVod(it) && state.catchupUrl) { state.catchupUrl = null; tune(state.idx, true); return; }
+    if (!isVod(it) && state.source && state.source.id === 'foxxum-demo-010') { closePlayer(); toast(hoL('انتهى المقطع التجريبي','Demo clip completed')); return; }
     if (!isVod(it)) { handleError('stream completed'); return; }
     markWatched(it);
     clearPos(it);
@@ -721,7 +722,8 @@ function handleBuffering(on) {
     var engineButton=$('ho-rc3-player-select');if(engineButton)engineButton.textContent=trl('المشغل','Player')+' : '+hoRC3EngineLabel(Player.engine())+' · '+trl(isVod(it)?'▲ للاختيار':'OK مرة أخرى',isVod(it)?'▲ to choose':'OK again');
     syncBusy();
     if (!on) {
-        state.retries = 0; state.quiet = false; state.quietN = 0; rcHide();
+        if (isVod(it)) state.retries = 0;
+        state.foxHealthyAt=Date.now(); state.quiet = false; state.quietN = 0; rcHide();
         if (it && !isVod(it) && !state.catchupUrl) { recordRecent(it); clearTimeout(state.epgT); loadEpg(it); }
     }
     else if (RC.mode !== 'reconnect' && RC.mode !== 'fatal') rcLater('buffer', t('Buffering…'), '', 700);
@@ -740,14 +742,14 @@ function handleStall(err) {
 
 function handleError(err) {
     if (state.screen !== 'player') { if (state.bg) bgRecover(); return; }
-    console.log('playback error', err && (err.kind || err.message) || err);
-    state.lastErr = String((err && (err.kind || err.message)) || err || '').slice(0, 80);
+    // Do not log raw errors or provider URLs.
+    state.lastErr = err && err.kind ? String(err.kind).replace(/[^a-z-]/gi,'').slice(0,30) : 'playback error';
     var it = curItem();
-    var msg = (err && err.message) ? errText(err) : t('Unavailable');
+    var msg = (err && err.kind && err.message) ? errText(err) : t('Unavailable');
     var msgClean = msg;
     try {
         var rw = err && err.raw;
-        var rs = rw && typeof rw === 'object' ? (rw.name || rw.message || rw.details || rw.type || JSON.stringify(rw)) : rw;
+        var rs = typeof rw === 'number' ? rw : ''; // raw errors can contain subscription URLs
         msg += ' [' + (Player.engine() || '-') + (rs ? ':' + String(rs).slice(0, 60) : '') + ']';
     } catch (ex) { }
     state.healthy = false;
@@ -759,6 +761,7 @@ function handleError(err) {
     var limit = S.get('retryLimit');
     clearTimeout(state.retryTimer);
     if (err && err.fatal) {
+        Player.stop();
         setInfoState(msg);
         rcFatal(msgClean);
         showInfo();
@@ -778,17 +781,9 @@ function handleError(err) {
         rcReconnect(t('Reconnecting ({a}/{b})…', { a: state.retries, b: limit }), delay, false);
         state.retryTimer = setTimeout(startStream, delay);
     } else {
-        if (!isVod(it)) {
-            state.quiet = true;
-            state.quietN = (state.quietN || 0) + 1;
-            var wait = Math.max(12000, Math.min(60000, Player.backoffDelay(limit + state.quietN)));
-            setInfoState(msg + '  ·  ' + t('Retrying in {n} sec', { n: Math.round(wait / 1000) }));
-            rcReconnect(msgClean, wait, true);
-            state.retryTimer = setTimeout(function () { state.retries = 0; startStream(); }, wait);
-        } else {
-            setInfoState(msg);
-            rcFatal(msgClean);
-        }
+        Player.stop();
+        setInfoState(msg);
+        rcFatal(msgClean);
     }
     if (!state.quiet) showInfo();
 }
@@ -933,6 +928,7 @@ function watchdog() {
     if (state.screen !== 'player' || !state.healthy || state.paused || state.suspended) { state.wdAt = Date.now(); return; }
     var it = curItem();
     if (!it) return;
+    if (!isVod(it) && !state.catchupUrl && Player.engine() === 'native') { if(state.foxHealthyAt && Date.now()-state.foxHealthyAt>12000) state.retries=0; return; } // native live poll owns timeouts
     var p = Player.position();
     if (p !== state.wdPos) {
         if (state.wdPos >= 0 && p > state.wdPos) state.wdMoved = true;

@@ -46,12 +46,14 @@ var Store = (function () {
     }
 
     function get(key) {
+        if (window.foxPrivateSession && Object.prototype.hasOwnProperty.call(mem,key)) return Promise.resolve(mem[key]);
         return run('readonly', function (st) { return st.get(key); }).then(function (v) {
             return v !== undefined ? v : (mem[key] !== undefined ? mem[key] : null);
         });
     }
 
     function getMany(keys) {
+        if (window.foxPrivateSession) return Promise.all(keys.map(get));
         return open().then(function (db) {
             if (!db) return keys.map(function (k) { return mem[k] !== undefined ? mem[k] : null; });
             return new Promise(function (resolve) {
@@ -75,8 +77,9 @@ var Store = (function () {
 
     // Resolves true only when the transaction really completed (a quota error or abort resolves false).
     function writeOk(fn) {
+        if (window.foxPrivateSession) return Promise.resolve(false);
         return open().then(function (db) {
-            if (!db) return false;
+            if (!db || window.foxPrivateSession) return false;
             return new Promise(function (resolve) {
                 try {
                     var tx = db.transaction('kv', 'readwrite');
@@ -98,6 +101,7 @@ var Store = (function () {
 
     function del(key) {
         delete mem[key];
+        if (window.foxPrivateSession) return Promise.resolve();
         return run('readwrite', function (st) { st.delete(key); return null; });
     }
 
@@ -109,6 +113,7 @@ var Store = (function () {
     function delPrefix(prefix) {
         Object.keys(mem).forEach(function (k) { if (k.indexOf(prefix) === 0) delete mem[k]; });
         hotDrop(prefix.indexOf(TTL_PREFIX) === 0 ? prefix.slice(TTL_PREFIX.length) : '');
+        if (window.foxPrivateSession) return Promise.resolve();
         return run('readwrite', function (st) {
             st.delete(window.IDBKeyRange.bound(prefix, prefix + '\uffff'));
             return null;
@@ -120,7 +125,7 @@ var Store = (function () {
         hot = {};
         hotKeys = [];
         flights = {};
-        return run('readwrite', function (st) { st.clear(); return null; });
+        return open().then(function(db){if(!db)return false;return new Promise(function(resolve){try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').clear();tx.oncomplete=function(){resolve(true);};tx.onerror=tx.onabort=function(){resolve(false);};}catch(e){resolve(false);}});});
     }
 
     function hotPut(key, env) {

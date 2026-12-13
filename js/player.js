@@ -23,6 +23,26 @@ var Player = (function () {
     var bufOn = false;
     var lastT = 0;
     var nativeTimer = null;
+    var livePoll = null, liveLast = 0, liveAt = 0, liveStarted = false;
+    function stopLivePoll() { clearInterval(livePoll); livePoll = null; }
+    function watchNativeLive(tok) {
+        stopLivePoll(); liveLast = 0; liveAt = Date.now(); liveStarted = false;
+        livePoll = setInterval(function () {
+            if (tok !== engineTok || !current || engineName !== 'native' || !currentLive) { stopLivePoll(); return; }
+            if (video.ended) { stopLivePoll(); return; }
+            var now = Date.now(), pos = Number(video.currentTime) || 0;
+            if (document.hidden || video.seeking || (liveStarted && video.paused)) { liveAt = now; liveLast = pos; return; }
+            if (Math.abs(pos-liveLast) > .05) {
+                liveLast=pos; liveAt=now; liveStarted=true;
+                if (!playing || bufOn) bufEnd();
+                return;
+            }
+            var elapsed=now-liveAt;
+            if (liveStarted && elapsed > 4000 && !bufOn) { bufOn=true; h.buffering(true); }
+            var limit=liveStarted ? Math.max(25000,stallMs()) : Math.max(30000,connectMs());
+            if (elapsed > limit) { stopLivePoll(); fail('timeout','native live no progress',tok); }
+        },1000);
+    }
     var tm = { t0: 0, resolve: 0, prep: 0, first: 0 };
     var pendingResolve = 0;
     function noteResolve(ms) { pendingResolve = Math.max(0, ms | 0); }
@@ -138,12 +158,8 @@ var Player = (function () {
         if (meas.busy || !current || !/^https?:/i.test(current)) return;
         if (tm.t0 && Date.now() - tm.t0 < 4000) return;
         // A second connection to a live stream can exceed a provider's connection limit and drop playback.
-        // Only probe live streams when the diagnostics option is on.
-        if (currentLive) {
-            var dg = false;
-            try { dg = !!(window.Settings && Settings.get('diag')); } catch (e0) { }
-            if (!dg) return;
-        }
+        // Never open a second live connection, even in diagnostics.
+        if (currentLive) return;
         if (Date.now() - meas.at < 15000) return;
         meas.busy = true;
         var t0 = Date.now();
@@ -442,6 +458,7 @@ var Player = (function () {
 
     function arm(ms) {
         disarm();
+        if (engineName === "native" && currentLive) return;
         var token = current, et=engineTok;
         stallTimer = setTimeout(function () {
             if (!current || current !== token || et!==engineTok) return;
@@ -545,6 +562,7 @@ var Player = (function () {
     }
 
     function teardown() {
+        stopLivePoll();
         ++engineTok; clearTimeout(smartTimer); smartTimer=null;
         clearTimeout(checkTimer); clearTimeout(seekTimer); clearTimeout(verifyTimer); clearTimeout(aspectTimer); seekTarget=null;
         disarm();
@@ -602,7 +620,7 @@ var Player = (function () {
     function fail(kind, raw, tok) {
         if (tok !== undefined && tok !== engineTok) return;
         if (!current) return;
-        playing=false; clearTimeout(smartTimer); smartTimer=null;
+        playing=false; stopLivePoll(); clearTimeout(smartTimer); smartTimer=null;
         disarm();
         clearTimeout(softTimer);
         if (kind === 'unsupported') {
@@ -717,6 +735,7 @@ var Player = (function () {
                 fail('unsupported', 'native load timeout rs=' + video.readyState + ' ns=' + video.networkState, tok);
             }, 20000);
         }
+        if (currentLive) watchNativeLive(tok);
         var p = video.play();
         if (p && p.catch) {
             p.catch(function (e) {
@@ -903,6 +922,11 @@ var Player = (function () {
         soft = 0;
         playing = false;
         pendingStart = name === 'avplay' ? 0 : startPos;
+        if (name === 'native' && currentLive && video.parentNode) {
+            // Match the successful diagnostic: a fresh media element on each tune/retry.
+            unbindVideo(); var fresh=video.cloneNode(false);fresh.removeAttribute('src');fresh.preload='auto';
+            video.parentNode.replaceChild(fresh,video);video=fresh;
+        }
         root.classList.toggle('vid', name !== 'avplay');
         if (name !== 'avplay') { video.muted=false; video.volume=1; bindVideo(); applyAspect(); }
         h.buffering(true);
@@ -924,18 +948,19 @@ var Player = (function () {
         h.notice = opts.notice || h.notice;
 
         video.preload = 'auto';
-        vh.onwaiting = function () { if (engineName !== 'avplay' && current) bufStart(); };
-        vh.onstalled = function () { if (engineName !== 'avplay' && current && video.readyState < 3) bufStart(); };
-        vh.onplaying = function () { if (engineName !== 'avplay' && current) bufEnd(); };
+        vh.onwaiting = function () { if (engineName !== 'avplay' && current && !(engineName === 'native' && currentLive)) bufStart(); };
+        vh.onstalled = function () { if (engineName !== 'avplay' && current && video.readyState < 3 && !(engineName === 'native' && currentLive)) bufStart(); };
+        vh.onplaying = function () { if (engineName !== 'avplay' && current && !(engineName === 'native' && currentLive)) bufEnd(); };
         vh.oncanplay = function () {
-            if (engineName === 'avplay') return;
+            if (engineName === 'avplay' || (engineName === 'native' && currentLive)) return;
             disarm();
             if (bufOn && !video.paused && current) bufEnd();
         };
         vh.ontimeupdate = function () {
             if (engineName === 'avplay' || !current) return;
             var t = video.currentTime || 0;
-            if (bufOn && !video.paused && t - lastT > 0.25 && video.readyState >= 3) bufEnd();
+            if (engineName === 'native' && currentLive) { if (!video.paused && Math.abs(t-lastT)>.02) { liveAt=Date.now(); liveLast=t; liveStarted=true; if (!playing || bufOn) bufEnd(); } }
+            else if (bufOn && !video.paused && t - lastT > 0.25 && video.readyState >= 3) bufEnd();
             lastT = t;
             if (!video.paused && !bufOn) smartSchedule();
         };
@@ -965,7 +990,7 @@ var Player = (function () {
             } catch (e) { }
         };
 
-        if (HAS_MSE) setTimeout(function () { loadLib('hls').then(null, function () { }); }, 1500);
+        /* Native-only Foxxum: do not request unavailable external player libraries. */
     }
 
     function stop() {
@@ -1095,7 +1120,7 @@ var Player = (function () {
     }
 
     var ctl = PlayerCtlBridge({
-        av: av, video: video,
+        av: av, get video() { return video; },
         isAv: function () { return engineName === 'avplay' && av; }, engineName: function () { return engineName; }, disarm: disarm,
         getSeekTarget: function () { return seekTarget; }, setSeekTarget: function (v) { seekTarget = v; },
         getSeekTimer: function () { return seekTimer; }, setSeekTimer: function (v) { seekTimer = v; },

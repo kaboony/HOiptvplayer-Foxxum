@@ -1,9 +1,9 @@
 window.CONFIG = {
     DEFAULT_PLAYLIST_URL: '',
     TMDB_API_KEY: '',
-    CONNECT_URL: 'https://kaboony.github.io/ho-iptv/', // Compatibility fallback until HO page is hosted
-    HO_CONNECT_URL: 'https://kaboony.github.io/ho-iptv/', // Set to your published HTTPS local_add/index.html URL
-    RELAY: 'https://ntfy.sh/',
+    CONNECT_URL: '', // Disabled on Foxxum
+    HO_CONNECT_URL: '', // Disabled on Foxxum
+    RELAY: '',
     DEFAULT_UA: '',
     FETCH_TIMEOUT_MS: 30000,
     IDLE_TIMEOUT_MS: 25000,
@@ -46,7 +46,7 @@ window.CONFIG = {
     EPG_MAX_BYTES: 15000000,
     EPG_TTL_MS: 21600000,
     PIN_LEN: 4,
-    VERSION: '0.1.0 Alpha (Foxxum)'
+    VERSION: '0.1.1 Alpha (Foxxum)'
 };
 
 window.Validate = (function () {

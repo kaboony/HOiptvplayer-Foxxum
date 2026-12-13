@@ -1,0 +1,3 @@
+HOiptvplayer Foxxum 0.1.1 Alpha (RC9 base)
+Native Live TV and privacy update; Modern layout 5+2.
+Tests required on actual TV: HLS, TS, channel switching, end of demo, Modern all themes, Quran/radio/MP4 regression, session source reload, Xtream API, persistent storage and erase.

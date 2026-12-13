@@ -68,7 +68,7 @@ function renderForm() {
             var bad = f.err && f.err.key === r.key;
             if (bad) cls += ' err';
             body = '<label>' + esc(t(r.label)) + '</label>' +
-                '<input type="' + (r.key === 'pass' && !state.showPass ? 'password' : 'text') + '" autocomplete="off" spellcheck="false" data-key="' + r.key + '"' +
+                '<input type="' + ((r.key === 'pass' || r.key === 'url' || r.key === 'user') && !state.showPass ? 'password' : 'text') + '" autocomplete="off" spellcheck="false" data-key="' + r.key + '"' +
                 ' placeholder="' + esc(r.placeholder ? t(r.placeholder) : '') + '" value="' + esc(f.values[r.key] || '') + '">' +
                 (bad ? '<div class="err-msg">' + esc(f.err.msg) + '</div>' : r.hint ? '<div class="fhint">' + esc(t(r.hint)) + '</div>' : '');
         } else if (r.kind === 'cycle') {
@@ -136,7 +136,7 @@ function hoEditField(el) {
     if(hoSearchPad.isOpen())return;
     var f=state.form,k=el.getAttribute('data-key');if(!f||!k)return;
     el.blur();
-    hoSearchPad.open(false,el.value,function(v){if(state.form!==f)return;el.value=v;var ev=document.createEvent('Event');ev.initEvent('input',true,true);el.dispatchEvent(ev);},false,{live:false,secret:k==='pass',english:k!=='name',max:4096,title:el.parentNode.querySelector('label').textContent});
+    hoSearchPad.open(false,el.value,function(v){if(state.form!==f)return;el.value=v;var ev=document.createEvent('Event');ev.initEvent('input',true,true);el.dispatchEvent(ev);},false,{live:false,secret:k==='pass'||k==='url'||k==='user',english:k!=='name',max:4096,title:el.parentNode.querySelector('label').textContent});
 }
 
 function cycleType(delta) {
@@ -218,7 +218,9 @@ function verifyErrText(err) {
     var m = (err && err.message) || '';
     if (m === 'Network error' || m === 'No connection') return t('Cannot reach the server. Check the address and port, or the server may be offline.');
     if (m === 'Request timed out') return t('The server did not respond in time. It may be offline.');
-    return errText(err);
+    // Provider-controlled errors can contain tokens or URLs.
+    if (/^(Invalid username or password|Account expired|Invalid response from server|Empty response from server|The address returned a web page, not a playlist|The address returned data, not a playlist)$/.test(m) || (err && typeof err.code==='number')) return errText(err);
+    return hoL('تعذر التحقق من المصدر','Source verification failed');
 }
 
 // Checks the account/server for real. Resolves with a success message or rejects with an Error.
@@ -245,6 +247,15 @@ function verifySource(src) {
 function saveForm(asNew) {
     var src = readForm();
     if (!src) return;
+    var f=state.form;
+    function verifyWithChoice(){
+        if (foxPrivateSession) { foxVerifyForm(src,asNew); return; }
+        showModal({title:hoL('خصوصية المصدر','Source privacy'),name:hoL('الحفظ الدائم غير مشفر. الجلسة المؤقتة لا تحفظ بيانات المصدر الجديدة.','Saved sources are not encrypted. Session mode keeps new source data in memory.'),initialIndex:0,sidebar:true,opts:[[hoL('جلسة مؤقتة فقط','Session only (until reload)'),''],[hoL('حفظ على الشاشة','Save on this TV (unencrypted)'),''],[hoL('إلغاء','Cancel'),'']],onPick:function(i){if(state.form!==f||i===2)return;if(i===0){foxPrivateSession=true;src.id='s'+Date.now().toString(36);asNew=true;}foxVerifyForm(src,asNew);}});
+    }
+    if (/^http:\/\//i.test(src.url)) {showModal({title:hoL('اتصال غير مشفر','Unencrypted HTTP'),name:hoL('قد يكشف HTTP بيانات الاشتراك أو يمنعه المتصفح. استخدم HTTPS إن توفر.','HTTP may expose credentials or be blocked. Use HTTPS if available.'),initialIndex:1,sidebar:true,opts:[[hoL('متابعة على مسؤوليتي','Continue with HTTP'),''],[hoL('إلغاء','Cancel'),'']],onPick:function(i){if(i===0&&state.form===f)verifyWithChoice();}});return;}
+    verifyWithChoice();
+}
+function foxVerifyForm(src,asNew) {
     var tok = state.testTok = (state.testTok || 0) + 1;
     showLoading(true, 'Verifying account…');
     verifySource(src).then(function () {
@@ -275,8 +286,7 @@ function commitForm(src, asNew) {
     writeJSON(SOURCES_KEY, state.sources);
     try{localStorage.removeItem('ho227.updated:'+src.id);if(state.sources.length===1)localStorage.setItem(LAST_KEY,src.id);}catch(e){}
     state.si = idx >= 0 ? idx : state.sources.length - 1;
-    goHome();
-    toast(t('Source saved'));
+    if(foxPrivateSession){state.form=null;openSource(src,true);toast(hoL('مصدر مؤقت حتى إعادة التحميل','Session source added (until reload)'));}else{goHome();toast(t('Source saved'));}
 }
 
 function pad2date(sec) {

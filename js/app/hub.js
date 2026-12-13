@@ -92,7 +92,7 @@ function acctRows(src, info) {
         var max = parseInt(ui.max_connections, 10);
         var act = parseInt(ui.active_cons, 10) || 0;
         if (max > 0) rows.push([t('Connections'), act + ' / ' + max, act >= max ? 'warn' : '']);
-        if (ui.username) rows.push([t('Username'), String(ui.username), '']);
+        if (ui.username) rows.push([t('Username'), '••••••', '']);
         if (si.timezone) rows.push([t('Time zone'), String(si.timezone), '']);
     }
     var lib = [];

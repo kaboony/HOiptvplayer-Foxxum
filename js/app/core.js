@@ -2,6 +2,7 @@
 'use strict';
 
 var CFG = window.CONFIG;
+var foxPrivateSession = false, foxSessionData = {};
 var S = Settings;
 var t = I18n.t;
 var ROWS = 9;
@@ -118,6 +119,7 @@ function esc(s) {
 }
 
 function readJSON(key, fallback) {
+    if (foxPrivateSession && Object.prototype.hasOwnProperty.call(foxSessionData,key)) return foxSessionData[key];
     try {
         var v = localStorage.getItem(key);
         return v ? JSON.parse(v) : fallback;
@@ -136,6 +138,7 @@ function purgeLegacy() {
 }
 
 function writeJSON(key, value) {
+    if (foxPrivateSession) { try { foxSessionData[key]=JSON.parse(JSON.stringify(value)); } catch(e) { return false; } return true; }
     var str;
     try { str = JSON.stringify(value); } catch (e) { return false; }
     try { localStorage.setItem(key, str); } catch (e) {
@@ -182,7 +185,7 @@ function norm(s) {
 }
 
 function safeLogo(url) { return url && /^https?:/i.test(url) ? url : ''; }
-function hostOf(s) { return (s.url || '').replace(/^https?:\/\//i, '').split('/')[0]; }
+function hostOf(s) { var a=document.createElement('a');a.href=s.url||'';return a.host||''; }
 function initial(name) { return (name || '?').trim().charAt(0).toUpperCase() || '?'; }
 function isVod(it) { return !!it && (it.kind === 'vod' || it.kind === 'ep'); }
 function keyOf(src, it) { return src.id + ':' + it.kind + ':' + it.id; }

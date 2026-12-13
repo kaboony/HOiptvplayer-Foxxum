@@ -165,7 +165,7 @@ var Net = (function () {
         if (hit && hit.until > now) return Promise.resolve(hit.value);
         if (inflight[key]) return inflight[key];
 
-        var pkey = (opts.persist && opts.ttl > 0 && window.Store) ? 'net:' + key : '';
+        var pkey = ''; // raw HTTP cache keys may include provider credentials; memory cache only
 
         function network() {
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
