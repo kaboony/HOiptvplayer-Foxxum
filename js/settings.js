@@ -32,7 +32,7 @@ var Settings = (function () {
         infoTimeout: 6,
         retryLimit: 5,
         buffer: 'balanced',
-        engine: 'html5',
+        engine: 'html5', foxEngineBeta: true,
         smartMemory: true,
         parental: false,
         lockCats: true,
@@ -58,8 +58,10 @@ var Settings = (function () {
             data[k] = saved[k] !== undefined ? saved[k] : DEFAULTS[k];
             if (!saved.identityChosen && k === "idleSaverMinutes") data[k] = 1;
         });
+        if (!saved.foxEngineBeta) data.engine='html5';
     }
 
+    function normalizeEngine(){if(['html5','auto','ce','mse'].indexOf(data.engine)<0)data.engine='html5';}
     function save() {
         try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { }
     }
@@ -77,7 +79,7 @@ var Settings = (function () {
         save();
     }
 
-    load();
+    load(); normalizeEngine();
     // Settings that are safe to put in a backup file (no keys or lock state).
     var PRIVATE = { tmdbKey: 1, parental: 1 };
 

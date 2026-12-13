@@ -1,0 +1,6 @@
+HOiptvplayer Foxxum 0.2.1 Beta — Multi-engine experiment
+Hamza Omar Ali
+Base: 0.2.0 Beta
+Native HTML5 default; optional CE-HTML/OIPF and MSE fMP4; Auto native-first.
+Read README for scope, sample test source, privacy and limitations.
+No device verification. No MKV remux, legacy HLS.js, proxy or transcoding.

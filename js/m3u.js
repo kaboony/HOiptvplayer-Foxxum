@@ -17,7 +17,7 @@ var M3U = (function () {
         return (hit!==null?Promise.resolve(hit):Net.text(vu.value, null, { timeout: 120000, retries: retries, scope: 'cat' })).then(function (text) {
             var vt = Validate.playlistText(text);
             if (!vt.ok) throw new Error(vt.error);
-            if(src.id==='foxxum-demo-010'){var b=src.url.replace(/[^/]*$/, '');text=text.replace(/^media-001b\//gm,b+'media-001b/');}
+            if(src.id==='foxxum-demo-010'||src.id==='foxxum-demo-021'){var b=src.url.replace(/[^/]*$/, '');text=text.replace(/^media-001b\//gm,b+'media-001b/');}
             return Net.work('m3u', [text], 'cat');
         }).then(function (r) {
             var eu = (r.epg && r.epg[0]) || '';

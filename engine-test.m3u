@@ -1,0 +1,13 @@
+#EXTM3U
+#EXTINF:-1 group-title="Engine Test",HLS TS recorded (Native or CE)
+media-001b/hls/index.m3u8
+#EXTINF:-1 group-title="Engine Test",MPEG-TS recorded (Native or CE)
+media-001b/test.ts
+#EXTINF:-1 group-title="Engine Test",HLS fMP4 recorded (MSE test)
+media-001b/hls-fmp4/index.m3u8
+#EXTINF:-1 group-title="Movies",MP4 AVC AAC 360p
+media-001b/test-360.mp4
+#EXTINF:-1 group-title="Movies",MKV AVC AAC 360p
+media-001b/test-avc-aac.mkv
+#EXTINF:-1 group-title="Movies",Fragmented MP4 AVC AAC 360p
+media-001b/test-fragmented.mp4

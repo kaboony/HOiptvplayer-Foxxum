@@ -385,7 +385,7 @@ function onEnded() {
     if (state.screen !== 'player') return;
     var it = curItem();
     if (!isVod(it) && state.catchupUrl) { state.catchupUrl = null; tune(state.idx, true); return; }
-    if (!isVod(it) && state.source && state.source.id === 'foxxum-demo-010') { closePlayer(); toast(hoL('انتهى المقطع التجريبي','Demo clip completed')); return; }
+    if (!isVod(it) && state.source && (state.source.id === 'foxxum-demo-010'||state.source.id === 'foxxum-demo-021')) { closePlayer(); toast(hoL('انتهى المقطع التجريبي','Demo clip completed')); return; }
     if (!isVod(it)) { handleError('stream completed'); return; }
     markWatched(it);
     clearPos(it);
@@ -475,7 +475,7 @@ function seekBy(delta) {
     var target = pos + delta;
     if (dur) target = Math.min(target, dur - 1000);
     target = Math.max(0, target);
-    Player.seek(target);
+    if(Player.seek(target)===false){toast(hoL('التقديم غير متاح خارج الجزء المحمل','Seek unavailable outside buffered media'));return;}
     flashSeek(delta, target);
     showInfo();
     updatePauseTime();
@@ -754,7 +754,7 @@ function handleError(err) {
     var it = curItem();
     var msg = (err && err.kind && err.message) ? errText(err) : t('Unavailable');
     var msgClean = msg;
-    if(isVod(it)&&err&&(err.kind==='unsupported'||(it.kind==='ep'&&(err.kind==='media'||err.kind==='network')))&&state.source&&state.source.type==='xtream'&&!it.direct&&!state.foxVodTried){
+    if(isVod(it)&&err&&!err.trial&&(err.kind==='unsupported'||(it.kind==='ep'&&(err.kind==='media'||err.kind==='network')))&&state.source&&state.source.type==='xtream'&&!it.direct&&!state.foxVodTried){
         state.foxVodTried=true;
         var tok=state.streamToken, src=state.source, original=state.foxVodUrl;
         state.healthy=false;syncBusy();clearTimeout(state.retryTimer);
@@ -767,13 +767,14 @@ function handleError(err) {
         },function(){if(state.screen==='player'&&state.streamToken===tok&&curItem()===it)handleError(err);});
         return;
     }
-    if(isVod(it)&&err&&err.kind==='unsupported'){
+    if(isVod(it)&&err&&!err.trial&&err.kind==='unsupported'){
         var ext=String(it.ext||'').toUpperCase();
         if(!ext&&state.foxVodUrl){var mm=/\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(state.foxVodUrl);ext=mm?mm[1].toUpperCase():'';}
         if(!/^[A-Z0-9]{1,10}$/.test(ext))ext='';
         msgClean=hoL('تعذر تشغيل صيغة أو مصدر الفيديو','Video format or source could not be played')+(ext?' ('+ext+')':'')+' · '+hoL('جرب فيديو MP4 / H.264','Try MP4 / H.264');
         msg=msgClean;
     }
+    if(err&&err.trial){msgClean=hoRC3EngineLabel(err.trial)+' · '+(err.detail||msgClean);msg=msgClean;}
     if(it && it.kind==='ep' && err && err.kind){
         var code=typeof err.raw==='number' && err.raw>=1 && err.raw<=4 ? ' / HTML5 '+err.raw : '';
         var eext=String(it.ext||'').toUpperCase();
@@ -960,7 +961,7 @@ function retryNow() {
 }
 
 function watchdog() {
-    if (state.screen !== 'player' || !state.healthy || state.paused || state.suspended) { state.wdAt = Date.now(); return; }
+    if (state.screen !== 'player' || !state.healthy || state.paused || state.suspended || Player.engine()==='ce') { state.wdAt = Date.now(); return; }
     var it = curItem();
     if (!it) return;
     if (!isVod(it) && !state.catchupUrl && Player.engine() === 'native') { if(state.foxHealthyAt && Date.now()-state.foxHealthyAt>12000) state.retries=0; return; } // native live poll owns timeouts
@@ -977,6 +978,6 @@ function watchdog() {
     if (Date.now() - state.wdAt > limit) {
         state.wdAt = Date.now();
         state.wdMoved = false;
-        handleError({ kind: 'timeout', message: 'Stream timed out', raw: 'frozen' });
+        handleError(Player.engine()==='mse'?{kind:'timeout',message:'Stream timed out',trial:'mse',detail:'MSE playback timeout',fatal:true}:{ kind: 'timeout', message: 'Stream timed out', raw: 'frozen' });
     }
 }

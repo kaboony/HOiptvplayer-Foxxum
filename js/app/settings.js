@@ -25,7 +25,7 @@ function settingDefs() {
         { k: 'liveGrid', n: I18n.isRtl() ? 'عرض القنوات بالكروت' : 'Live TV grid view', t: 'toggle' },
         { h: 'Playback' },
         { k: 'aspect', n: 'Picture size', t: 'cycle', o: [['fit', 'Fit'], ['wide', 'Wide'], ['fill', 'Stretch'], ['zoom', 'Zoom']] },
-        { i: true, n: 'Player engine', v: 'Native HTML5 (Foxxum)' },
+        { k: 'engine', n: 'Player engine', t: 'cycle', raw: true, o: [['html5','Native HTML5'],['ce',hoL('CE-HTML (تجريبي)','CE-HTML (Experimental)')],['mse',hoL('MSE fMP4 (تجريبي)','MSE fMP4 (Experimental)')],['auto',hoL('تلقائي (تجريبي)','Auto (Experimental)')]] },
         { k: 'smartMemory', n: I18n.isRtl() ? 'ذاكرة المشغل الذكية' : 'Smart playback memory', t: 'toggle' },
         { a: 'smartClear', n: I18n.isRtl() ? 'مسح ذاكرة المشغلات' : 'Clear playback memory' },
         { k: 'buffer', n: 'Buffer size', t: 'cycle', o: [['fast', 'Fast start'], ['balanced', 'Balanced'], ['stable', 'Stable'], ['weak', 'Weak network']] },

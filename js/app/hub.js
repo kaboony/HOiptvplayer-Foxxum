@@ -146,6 +146,7 @@ function openManage(src) {
     add(t('Account info'),function(){if(src)openAccount(src);else toast(t('No source selected'));});
     add(t('Add source'),function(){openForm(null);});
     add(hoL('إضافة مصدر تجريبي','Add demo source'),function(){var base=location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');var d={id:'foxxum-demo-010',type:'m3u',name:'HO Playback Demo',url:base+'demo.m3u',format:'ts',user:'',pass:''};if(!state.sources.some(function(x){return x.id===d.id;})){state.sources.push(d);writeJSON(SOURCES_KEY,state.sources);}openSource(d);});
+    add(hoL('مصدر اختبار المشغلات','Engine test source'),function(){var base=location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');var d={id:'foxxum-demo-021',type:'m3u',name:'HO Engine Test 021',url:base+'engine-test.m3u',format:'ts',user:'',pass:''};if(!state.sources.some(function(x){return x.id===d.id;})){state.sources.push(d);writeJSON(SOURCES_KEY,state.sources);}openSource(d);});
     add(t('Edit source'),function(){if(src)openForm(src);else toast(t('No source selected'));});
     add(t('Remove source'),function(){if(!src){toast(t('No source selected'));return;}showModal({title:'Remove this source?',name:src.name,opts:[['Remove',''],['Cancel','']],initialIndex:1,onPick:function(i){if(i===0)deleteSource(src);}});});
     showModal({title:'Sources menu',name:src?hoL('المصدر الحالي: ','Current source: ')+src.name:hoL('لا يوجد مصدر نشط','No active source'),sidebar:true,opts:acts.map(function(a){return [a[0],''];}),onPick:function(i){if(acts[i])acts[i][1]();}});

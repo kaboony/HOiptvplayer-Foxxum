@@ -10,7 +10,7 @@ var Player = (function () {
     var currentLive = true;
     var aspect = 'fit';
     var profile = 'balanced';
-    var pref = 'auto';
+    var pref = 'html5', manualTrial = false, ceInst = null, mseInst = null;
     var bump = 0;
     var stallTimer = null;
     var seekTimer = null;
@@ -81,7 +81,7 @@ var Player = (function () {
     var vBound = false;
     var smartKey = '', smartFmt = '', smartTimer = null, smartChecked = false, smartStatus = '', smartSaved = false;
     function memoGet() { var r = HOSmart229.get(smartKey, smartFmt); return r && r.engine; }
-    function smartEnabled() { return !previewMode && (!window.Settings || Settings.get('smartMemory') !== false); }
+    function smartEnabled() { return !experimental(engineName) && !previewMode && (!window.Settings || Settings.get('smartMemory') !== false); }
     function readAvAudio() {
         try {
             var all = av.getTotalTrackInfo().filter(function(x){return x.type==='AUDIO';});
@@ -104,7 +104,7 @@ var Player = (function () {
         try { return engineName==='avplay' ? av.getCurrentTime() : (video.currentTime || 0)*1000; } catch(e) {return 0;}
     }
     function smartSchedule() {
-        if (previewMode || smartSaved || smartTimer || !current) return;
+        if (experimental(engineName) || previewMode || smartSaved || smartTimer || !current) return;
         var tok=engineTok, prev=smartPosition();
         smartTimer=setTimeout(function(){
             smartTimer=null;
@@ -159,7 +159,7 @@ var Player = (function () {
         if (tm.t0 && Date.now() - tm.t0 < 4000) return;
         // A second connection to a live stream can exceed a provider's connection limit and drop playback.
         // Never open a second live connection, even in diagnostics.
-        if (engineName === "native" || currentLive) return;
+        if (engineName === "native" || experimental(engineName) || currentLive) return;
         if (Date.now() - meas.at < 15000) return;
         meas.busy = true;
         var t0 = Date.now();
@@ -302,7 +302,17 @@ var Player = (function () {
         return '';
     }
 
-    function buildChain(d, live) { return d.proto === 'http' ? ['native'] : []; }
+    function experimental(n) { return n === 'ce' || n === 'mse'; }
+    function buildChain(d, live) {
+        if (d.proto !== 'http') return [];
+        var a=['native'];
+        if (previewMode || d.type === 'audio') return a;
+        a.push('ce');
+        if ((!live && (d.type === 'mp4' || d.type === 'unknown')) || d.type === 'hls') a.push('mse');
+        var first = pref === 'ce' || pref === 'mse' ? pref : 'native';
+        if (first === 'mse' && a.indexOf(first)<0) a.push(first);
+        return [first].concat(a.filter(function(x){return x!==first;}));
+    }
 
     function loadLib(name) {
         if (libs[name]) return libs[name];
@@ -448,7 +458,7 @@ var Player = (function () {
     }
 
     function setEngine(name) {
-        pref = (name === 'avplay' || name === 'html5') ? name : 'auto';
+        pref = ['html5','ce','mse','auto'].indexOf(name)>=0 ? name : 'html5';
     }
 
     function disarm() {
@@ -458,10 +468,11 @@ var Player = (function () {
 
     function arm(ms) {
         disarm();
-        if (engineName === "native" && currentLive) return;
+        if (engineName === "ce" || (engineName === "native" && currentLive)) return;
         var token = current, et=engineTok;
         stallTimer = setTimeout(function () {
             if (!current || current !== token || et!==engineTok) return;
+            if (engineName === 'mse') { fail('timeout','MSE playback timeout',et); return; }
             if (engineName === 'avplay' && !playing && otherEngine(true)) { fail('unsupported', 'avplay timeout', engineTok); return; }
             h.stall(mkErr('timeout'));
         }, ms);
@@ -489,6 +500,7 @@ var Player = (function () {
     }
 
     function otherEngine(strict) {
+        if (strict && (pref !== 'auto' || manualTrial)) return '';
         var i;
         for (i = 0; i < chain.length; i++) {
             if (chain[i] !== engineName && chain[i] !== avoid && !failedEng[chain[i]]) return chain[i];
@@ -506,10 +518,10 @@ var Player = (function () {
         if (requested && requested===engineName && playing) return requested;
         if (!current || !alt) return '';
         var pos = 0;
-        try { pos = !currentLive ? ctl.position() : 0; } catch (e) { }
+        try { pos = !currentLive ? position() : 0; } catch (e) { }
         if (!auto && smartEnabled()) HOSmart229.forgetEngine(smartKey,engineName);
         if (engineName && engineName!==alt) failedEng[engineName] = true;
-        if (requested) {failedEng={}; avoid='';}
+        if (requested) {failedEng={}; avoid=''; manualTrial=true;}
         clearTimeout(checkTimer);
         teardown();
         chainIdx = chain.indexOf(alt);
@@ -573,6 +585,8 @@ var Player = (function () {
         softTimer = null;
         playing=false;
         unbindVideo();
+        if (ceInst) { ceInst.stop(); ceInst=null; }
+        if (mseInst) { mseInst.stop(); mseInst=null; }
         if (hlsInst) {
             var hi = hlsInst;
             hlsInst = null;
@@ -620,7 +634,7 @@ var Player = (function () {
     function fail(kind, raw, tok) {
         if (tok !== undefined && tok !== engineTok) return;
         if (!current) return;
-        if (!currentLive && engineName === "native") { if (vodFailedTok === engineTok) return; vodFailedTok = engineTok; clearTimeout(nativeTimer); }
+        if (experimental(engineName) || (!currentLive && engineName === "native")) { if (vodFailedTok === engineTok) return; vodFailedTok = engineTok; clearTimeout(nativeTimer); }
         playing=false; stopLivePoll(); clearTimeout(smartTimer); smartTimer=null;
         disarm();
         clearTimeout(softTimer);
@@ -628,7 +642,8 @@ var Player = (function () {
             if (smartEnabled()) HOSmart229.forgetEngine(smartKey,engineName);
             if (switchEngine(true)) return;
         }
-        h.error(mkErr(kind, raw));
+        var error=mkErr(kind,raw); if(experimental(engineName)){error.fatal=true;error.trial=engineName;error.detail=String(raw||'').replace(/[^A-Za-z0-9 /().:-]/g,'').slice(0,90);if(/https?:/i.test(error.detail))error.detail='';}
+        h.error(error);
     }
 
     function soften(kind, raw, tok, retry) {
@@ -724,6 +739,24 @@ var Player = (function () {
         }
     }
 
+    function startCE(tok) {
+        try {
+            ceInst=FoxCE.create(current,det.type,{
+                playing:function(){if(tok===engineTok){if(pendingStart>0){ceInst.seek(pendingStart);pendingStart=0;}bufEnd();}},
+                waiting:function(){if(tok===engineTok)bufStart();},
+                ended:function(){if(tok===engineTok){disarm();h.ended();}},
+                error:function(kind,code){if(tok===engineTok)fail(kind,code,tok);}
+            });
+            ceInst.start();
+        } catch(e){fail('unsupported','CE object unavailable',tok);}
+    }
+    function startMSE(tok) {
+        if(det.type!=='mp4'&&det.type!=='hls'&&det.type!=='unknown'){fail('unsupported','MSE requires fragmented MP4',tok);return;}
+        if(currentLive&&det.type!=='hls'){fail('unsupported','MSE live TS not supported',tok);return;}
+        pendingStart=0; // sequential experimental loader starts at zero; seek only in buffered media
+        try{mseInst=FoxMSE.create(video,current,det.type,{error:function(kind,code){if(tok===engineTok)fail(kind,code,tok);}});mseInst.start();}
+        catch(e){fail('unsupported','MSE initialization failed',tok);}
+    }
     function startNative(tok) {
         applyAspect();
         video.src = current;
@@ -923,17 +956,19 @@ var Player = (function () {
         soft = 0;
         playing = false;
         pendingStart = name === 'avplay' ? 0 : startPos;
-        if (name === 'native' && video.parentNode) {
+        if ((name === 'native' || name === 'mse') && video.parentNode) {
             // Match the successful diagnostic: a fresh media element on each tune/retry.
             unbindVideo(); var fresh=video.cloneNode(false);fresh.removeAttribute('src');fresh.preload='auto';
             video.parentNode.replaceChild(fresh,video);video=fresh;
         }
-        root.classList.toggle('vid', name !== 'avplay');
-        if (name !== 'avplay') { video.muted=false; video.volume=1; bindVideo(); applyAspect(); }
+        root.classList.toggle('vid', name !== 'avplay' && name !== 'ce');
+        if (name !== 'avplay' && name !== 'ce') { video.muted=false; video.volume=1; bindVideo(); applyAspect(); }
         h.buffering(true);
         arm(currentLive ? connectMs() : Math.max(connectMs(), 45000));
         if (name === 'avplay') startAv(tok);
         else if (name === 'native') startNative(tok);
+        else if (name === 'ce') startCE(tok);
+        else if (name === 'mse') startMSE(tok);
         else if (name === 'hls') startHls(tok);
         else if (name === 'mpegts') startTs(tok);
         else if (name === 'dash') startDash(tok);
@@ -980,8 +1015,9 @@ var Player = (function () {
             }
         };
         vh.onerror = function () {
-            if (engineName !== 'native' || !current) return;
+            if ((engineName !== 'native' && engineName !== 'mse') || !current) return;
             var c = video.error && video.error.code;
+            if(engineName==='mse'){fail('unsupported','MSE HTML5 error '+(c||0),engineTok);return;}
             fail(c === 4 ? 'unsupported' : (c === 2 ? 'network' : 'media'), c, engineTok);
         };
         vh.onended = function () { if (engineName !== 'avplay' && current) { disarm(); h.ended(); } };
@@ -993,7 +1029,7 @@ var Player = (function () {
             } catch (e) { }
         };
 
-        /* Native-only Foxxum: do not request unavailable external player libraries. */
+        /* Experimental engines are local adapters; do not fetch external player libraries. */
     }
 
     function stop() {
@@ -1038,7 +1074,7 @@ var Player = (function () {
             setTimeout(function () { if (sess === session) { current = null; h.error(mkErr('unsupported', chk.error)); } }, 0);
             return;
         }
-        failedEng = {};
+        failedEng = {}; manualTrial=false;
         if (previewMode) avoid = '';
         tm = { t0: Date.now(), resolve: pendingResolve, prep: 0, first: 0 };
         pendingResolve = 0;
@@ -1108,7 +1144,8 @@ var Player = (function () {
     function diag() {
         var o = [];
         try {
-            if (engineName && engineName !== 'avplay') {
+            if (engineName === 'ce' && ceInst) o.push('CE state='+ceInst.state());
+            else if (engineName && engineName !== 'avplay') {
                 var b = video.buffered;
                 o.push('rs=' + video.readyState + ' ns=' + video.networkState + ' buf=' + (b.length ? b.end(b.length - 1).toFixed(0) + 's' : '0'));
                 if (video.error) o.push('err=' + video.error.code);
@@ -1136,15 +1173,20 @@ var Player = (function () {
         reselectAuto: function () { return reselectAuto(); }
     });
 
+    function position(){return engineName==='ce'?(ceInst?ceInst.position():0):ctl.position();}
+    function duration(){return engineName==='ce'?(ceInst?ceInst.duration():0):ctl.duration();}
+    function toggle(){return engineName==='ce'?(ceInst?ceInst.toggle():false):ctl.toggle();}
+    function seek(ms){if(engineName==='ce')return !!(ceInst&&ceInst.seek(ms));if(engineName==='mse')return !!(mseInst&&mseInst.seek(ms));return ctl.seek(ms);}
+    function info(){if(engineName==='ce')return {engine:'CE-HTML',w:0,h:0,kbps:0};if(engineName==='mse'){var i=ctl.streamInfo();i.engine='MSE fMP4';return i;}return ctl.streamInfo();}
     return {
         diag: diag, noteResolve: noteResolve, setPreview: setPreview, init: init, play: play, stop: stop, release: release,
-        position: ctl.position, speed: speed, setAspect: setAspect, setRect: setRect, setProfile: setProfile,
+        position: position, speed: speed, setAspect: setAspect, setRect: setRect, setProfile: setProfile,
         setEngine: setEngine, avoidEngine: avoidEngine, detect: detect, backoffDelay: backoffDelay, engine: engine,
         switchEngine: function () { return switchEngine(false); }, otherEngine: otherEngine, chooseEngine:chooseEngine, availableEngines:availableEngines,
         smartDiagnostic:smartDiagnostic, confirmSmart:confirmSmart, forgetSmart:forgetSmart,
-        setSpeed: ctl.setSpeed, setSubDelay: ctl.setSubDelay, setSubSize: ctl.setSubSize,
-        toggle: ctl.toggle, seek: ctl.seek, recentSeek: ctl.recentSeek, duration: ctl.duration,
-        tracks: ctl.tracks, selectTrack: function(type,index){var ok=ctl.selectTrack(type,index);if(ok && type==='AUDIO') {smartChecked=true;smartStatus='manual audio track';}return ok;}, qualities: ctl.qualities, selectQuality: ctl.selectQuality, streamInfo: ctl.streamInfo
+        setSpeed: function(v){return engineName!=='ce'&&ctl.setSpeed(v);}, setSubDelay: function(v){return engineName!=='ce'&&ctl.setSubDelay(v);}, setSubSize: function(v){return engineName!=='ce'&&ctl.setSubSize(v);},
+        toggle: toggle, seek: seek, recentSeek: ctl.recentSeek, duration: duration,
+        tracks: ctl.tracks, selectTrack: function(type,index){var ok=ctl.selectTrack(type,index);if(ok && type==='AUDIO') {smartChecked=true;smartStatus='manual audio track';}return ok;}, qualities: ctl.qualities, selectQuality: ctl.selectQuality, streamInfo: info
     };
 })();
 
