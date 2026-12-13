@@ -1,4 +1,4 @@
-# HOiptvplayer Foxxum 0.1.3 Alpha
+# HOiptvplayer Foxxum 0.1.4 Alpha
 Port of the supplied HOiptvplayer Tizen 2.2.9 RC9 source, not a final release. Native HTML5 only; 1280 x 720; Chromium 39 target. Original HTML, icons, splash artwork, theme palettes, catalogs, source management, remote control, audio modules adapted for browser hosting (written Mushaf removed in 0.1.3). English default, Arabic selectable. Classic and Modern layouts use precompiled static CSS and flex fallbacks. CSS custom property-driven opacity controls, Samsung AVPlay, Stalker, phone pairing, backup/restore and YouTube are deferred. Original fonts and third-party player bundles are not distributed in this port. Quran recitations and radio retained; written Mushaf no longer included. The source notice from RC9 is retained for provenance. `compile-foxxum.cjs` optionally regenerates CSS with Node + postcss from the root directory; no build required to deploy.
 
 ## Upgrade the existing public repository
@@ -18,3 +18,6 @@ User confirmed TS and HLS playback on TV in 0.1.1. No playback or source/privacy
 
 ## 0.1.3 Alpha
 See RELEASE-0.1.3.txt. After extracting, explicitly remove old `mushaf/` and `js/app/mushaf-bridge.js` from the existing checkout using `git rm -r --ignore-unmatch mushaf js/app/mushaf-bridge.js`. This does not remove personal TV data.
+
+## 0.1.4 Alpha – episode compatibility
+Normalize additional Xtream episode metadata shapes and IDs, retry provider-declared same-origin alternate URLs or refreshed container metadata once on episode errors, recognize explicit season/episode names in M3U series groups, and show redacted episode diagnostics. No codec conversion or relay. Existing native player, live watchdog, layout and source storage unchanged. Actual provider and TV tests required.

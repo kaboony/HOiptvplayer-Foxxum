@@ -1,0 +1,4 @@
+HOiptvplayer Foxxum 0.1.4 Alpha
+Targeted episode metadata and playback recovery.
+No new external dependencies or proxy. Native codec support remains device-dependent.
+Actual provider playback not tested.

@@ -92,31 +92,42 @@ var Xtream = (function () {
         });
     }
 
-    function seriesInfo(src, serie) {
-        return Net.json(api(src, 'get_series_info', 'series_id=' + serie.id), null, { timeout: 30000, retries: 2, ttl: (window.CONFIG && CONFIG.SERIES_TTL_MS) || 600000, persist: true, scope: 'cat' }).then(function (d) {
-            var seasons = (d && d.episodes) || {};
-            var isArr = Array.isArray(seasons);
-            var eps = [];
-            Object.keys(seasons).forEach(function (k, idx) {
-                var sn = isArr ? idx + 1 : (parseInt(k, 10) || idx + 1);
-                asArray(seasons[k]).forEach(function (e, j) {
-                    var info = e.info || {};
-                    eps.push({
-                        id: String(e.id),
-                        name: e.title || ('Episode ' + (parseInt(e.episode_num, 10) || (j + 1))),
-                        group: 'Season ' + sn,
-                        season: sn,
-                        num: parseInt(e.episode_num, 10) || (j + 1),
-                        logo: info.movie_image || serie.logo || '',
-                        kind: 'ep',
-                        ext: vodExtension(e.container_extension),
-                        directSource: e.direct_source || '',
-                        plot: info.plot || ''
-                    });
-                });
-            });
-            eps.sort(function (a, b) { return a.season - b.season || a.num - b.num; });
-            return eps;
+    // Provider episode metadata varies: season arrays, keyed objects and flat arrays.
+    function episodeList(d, serie) {
+        var seasons = d && d.episodes || {}, eps = [], seen = Object.create(null);
+        function positive(v, fallback) { var n = parseInt(v, 10); return n > 0 ? n : fallback; }
+        function add(e, sn, j, key) {
+            if (!e || typeof e !== 'object') return;
+            var info = e.info && typeof e.info === 'object' ? e.info : {};
+            var id = e.id != null && String(e.id).trim() ? e.id : e.stream_id != null ? e.stream_id : e.episode_id != null ? e.episode_id : key;
+            if (id == null || !/^[A-Za-z0-9_-]+$/.test(String(id)) || String(id) === 'undefined' || String(id) === 'null') return;
+            id = String(id);
+            if (seen[id]) return;
+            seen[id] = true;
+            var season = positive(e.season, positive(e.season_number, sn));
+            var num = positive(e.episode_num, positive(e.episode_number, j + 1));
+            var rawExt = e.container_extension || info.container_extension || e.extension || info.extension || '';
+            var direct = e.direct_source || info.direct_source || '';
+            // A provider-supplied direct URL can also identify the container.
+            var match = typeof direct === 'string' && /\.([a-z0-9]{1,10})(?:[?#]|$)/i.exec(direct);
+            eps.push({ id:id, name:e.title || e.name || ('Episode ' + num), group:'Season ' + season,
+                season:season, num:num, logo:info.movie_image || serie.logo || '', kind:'ep',
+                ext:vodExtension(rawExt || (match && match[1])), directSource:typeof direct === 'string' ? direct : '',
+                seriesId:String(serie.id), plot:info.plot || '' });
+        }
+        function episodeLike(e) { return e && typeof e === 'object' && !Array.isArray(e) && (e.id != null || e.stream_id != null || e.episode_id != null || e.episode_num != null || e.episode_number != null || e.container_extension != null); }
+        Object.keys(seasons).forEach(function(k, idx) {
+            var bucket = seasons[k], sn = Array.isArray(seasons) ? idx + 1 : positive(k, idx + 1);
+            if (episodeLike(bucket)) { add(bucket, 1, idx, Array.isArray(seasons) ? null : k); return; }
+            if (!bucket || typeof bucket !== 'object') return;
+            Object.keys(bucket).forEach(function(ek, j) { add(bucket[ek], sn, j, Array.isArray(bucket) ? null : ek); });
+        });
+        eps.sort(function(a,b) { return a.season-b.season || a.num-b.num; });
+        return eps;
+    }
+    function seriesInfo(src, serie, fresh) {
+        return Net.json(api(src, 'get_series_info', 'series_id=' + encodeURIComponent(serie.id)), null, { timeout: 30000, retries: fresh ? 0 : 2, ttl: fresh ? 0 : (window.CONFIG && CONFIG.SERIES_TTL_MS) || 600000, persist: false, fresh: !!fresh, scope: fresh ? 'resolve' : 'cat', prio: !!fresh }).then(function(d) {
+            return episodeList(d, serie);
         });
     }
 
@@ -131,7 +142,19 @@ var Xtream = (function () {
     }
     // Query official VOD metadata only on a native format failure. No invented extension or proxy.
     function vodAlternate(src,item,original) {
-        if(item.kind==='ep')return Promise.resolve(safeAlternate(src,item.directSource));
+        if(item.kind==='ep') {
+            var directEp=safeAlternate(src,item.directSource);
+            if(directEp && directEp!==original)return Promise.resolve(directEp);
+            if(!item.seriesId)return Promise.resolve('');
+            return seriesInfo(src,{id:item.seriesId,logo:''},true).then(function(eps){
+                for(var i=0;i<eps.length;i++)if(eps[i].id===String(item.id)){
+                    var ep=eps[i], alternate=safeAlternate(src,ep.directSource);
+                    if(alternate&&alternate!==original)return alternate;
+                    if(ep.ext!==vodExtension(item.ext))return resolve(src,ep).then(function(u){return u===original?'':u;});
+                }
+                return '';
+            },function(){return '';});
+        }
         if(item.kind!=='vod')return Promise.resolve('');
         return Net.json(api(src,'get_vod_info','vod_id='+encodeURIComponent(item.id)),null,{timeout:10000,retries:0,scope:'resolve',prio:true}).then(function(d){
             var m=d&&d.movie_data||{}, direct=safeAlternate(src,m.direct_source);

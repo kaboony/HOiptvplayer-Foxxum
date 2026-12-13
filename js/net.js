@@ -162,7 +162,7 @@ var Net = (function () {
         var now = Date.now();
 
         var hit = memo[key];
-        if (hit && hit.until > now) return Promise.resolve(hit.value);
+        if (!opts.fresh && hit && hit.until > now) return Promise.resolve(hit.value);
         if (inflight[key]) return inflight[key];
 
         var pkey = ''; // raw HTTP cache keys may include provider credentials; memory cache only
@@ -328,9 +328,10 @@ var Net = (function () {
                 else if (k === 'http-referrer' || k === 'http-referer') optRef = v;
             }
 
-            function kindOf(u, group) {
+            function kindOf(u, group, name) {
                 var m = KIND_RE.exec(u);
                 if (m) return m[1].toLowerCase() === 'series' ? 's' : 'v';
+                if (EP_RE.test(name || '') && GRP_SERIES.test(group || '')) return 's';
                 if (FILE_RE.test(u)) return 'v';
                 if (group) {
                     if (GRP_SERIES.test(group)) return 's';
@@ -346,7 +347,7 @@ var Net = (function () {
             }
 
             function add(it, url) {
-                var k = kindOf(url, it.group);
+                var k = kindOf(url, it.group, it.name);
                 if (k === 'l') {
                     var lo = { id: url, name: it.name, group: it.group, logo: it.logo, kind: 'live', url: url };
                     if (it.tvgId) lo.tvgId = it.tvgId;

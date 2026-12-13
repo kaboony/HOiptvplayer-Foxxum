@@ -753,7 +753,7 @@ function handleError(err) {
     var it = curItem();
     var msg = (err && err.kind && err.message) ? errText(err) : t('Unavailable');
     var msgClean = msg;
-    if(isVod(it)&&err&&err.kind==='unsupported'&&state.source&&state.source.type==='xtream'&&!it.direct&&!state.foxVodTried){
+    if(isVod(it)&&err&&(err.kind==='unsupported'||(it.kind==='ep'&&(err.kind==='media'||err.kind==='network')))&&state.source&&state.source.type==='xtream'&&!it.direct&&!state.foxVodTried){
         state.foxVodTried=true;
         var tok=state.streamToken, src=state.source, original=state.foxVodUrl;
         state.healthy=false;syncBusy();clearTimeout(state.retryTimer);
@@ -771,6 +771,14 @@ function handleError(err) {
         if(!ext&&state.foxVodUrl){var mm=/\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(state.foxVodUrl);ext=mm?mm[1].toUpperCase():'';}
         if(!/^[A-Z0-9]{1,10}$/.test(ext))ext='';
         msgClean=hoL('تعذر تشغيل صيغة أو مصدر الفيديو','Video format or source could not be played')+(ext?' ('+ext+')':'')+' · '+hoL('جرب فيديو MP4 / H.264','Try MP4 / H.264');
+        msg=msgClean;
+    }
+    if(it && it.kind==='ep' && err && err.kind){
+        var code=typeof err.raw==='number' && err.raw>=1 && err.raw<=4 ? ' / HTML5 '+err.raw : '';
+        var eext=String(it.ext||'').toUpperCase();
+        if(!eext && state.foxVodUrl){var em=/\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(state.foxVodUrl);eext=em?em[1].toUpperCase():'';}
+        if(!/^[A-Z0-9]{1,10}$/.test(eext))eext='?';
+        msgClean+=' · '+hoL('حلقة','Episode')+' S'+pad(it.season||0)+' E'+pad(it.num||0)+' / '+eext+code;
         msg=msgClean;
     }
     try {
