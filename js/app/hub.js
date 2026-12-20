@@ -145,6 +145,7 @@ function openManage(src) {
     add(hoL('تحديث القائمة','Refresh List'),function(){ho227Refresh(src);});
     add(t('Account info'),function(){if(src)openAccount(src);else toast(t('No source selected'));});
     add(t('Add source'),function(){openForm(null);});
+    add(t('Add from phone'), function () { openForm(null); openQr(); });
     add(hoL('إضافة مصدر تجريبي','Add demo source'),function(){var base=location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');var d={id:'foxxum-demo-010',type:'m3u',name:'HO Playback Demo',url:base+'demo.m3u',format:'ts',user:'',pass:''};if(!state.sources.some(function(x){return x.id===d.id;})){state.sources.push(d);writeJSON(SOURCES_KEY,state.sources);}openSource(d);});
     add(hoL('مصدر اختبار المشغلات','Engine test source'),function(){var base=location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');var d={id:'foxxum-demo-021',type:'m3u',name:'HO Engine Test 021',url:base+'engine-test.m3u',format:'ts',user:'',pass:''};if(!state.sources.some(function(x){return x.id===d.id;})){state.sources.push(d);writeJSON(SOURCES_KEY,state.sources);}openSource(d);});
     add(t('Edit source'),function(){if(src)openForm(src);else toast(t('No source selected'));});

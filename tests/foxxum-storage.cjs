@@ -36,6 +36,60 @@ async function run() {
             await page.locator('#modal-btns .btn').nth(choice).dispatchEvent('click');
             await page.waitForFunction(() => !state.loadingOn && (state.screen !== 'form' || !!state.form.err));
         }
+        let pairing;
+        await context.route('https://identitytoolkit.googleapis.com/**', route =>
+            route.fulfill({json:{idToken:'test',localId:'owner'},headers:{'access-control-allow-origin':'*'}}));
+        await context.route('https://*.firebasedatabase.app/**', route => {
+            const method = route.request().method();
+            if (method === 'PUT') pairing = route.request().postDataJSON();
+            if (method === 'DELETE') pairing = null;
+            return route.fulfill({json:pairing || {},headers:{'access-control-allow-origin':'*',
+                'access-control-allow-methods':'GET, PUT, DELETE, OPTIONS','access-control-allow-headers':'content-type'}});
+        });
+        await page.goto(origin + '/index.html');
+        await ready();
+        async function scan() {
+            await page.locator('#splash').waitFor({state:'detached'});
+            await page.evaluate(() => openManage());
+            await page.getByText('Add from phone',{exact:true}).filter({visible:true}).first().dispatchEvent('click');
+            const canvas = page.locator('#qr-canvas');
+            await canvas.waitFor({state:'visible'});
+            const png = await canvas.screenshot();
+            const url = require('node:child_process').execFileSync('zbarimg',['--nodbus','--quiet','--raw','-'],{input:png}).toString().trim();
+            assert.ok(url.startsWith('https://kaboony.github.io/ho-iptv/#'));
+            return url;
+        }
+        for (const type of ['xtream','m3u']) {
+            const url = await scan();
+            pairing.message = await page.evaluate(async ({url,type}) => {
+                const [topic,secret] = url.split('#')[1].split('.');
+                const bytes = Uint8Array.from(atob(secret.replace(/-/g,'+').replace(/_/g,'/')), x=>x.charCodeAt(0));
+                const key = await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt']);
+                const nonce = crypto.getRandomValues(new Uint8Array(12));
+                const enc = new TextEncoder();
+                const data = {t:topic,type,name:'تجربة',server:location.origin,username:'fixture',password:'sample'};
+                const cipher = await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce,additionalData:enc.encode(topic)},key,enc.encode(JSON.stringify(data)));
+                const encode = data => btoa(String.fromCharCode(...new Uint8Array(data)));
+                return {nonce:encode(nonce),cipher:encode(cipher)};
+            },{url,type});
+            await page.waitForFunction(()=>!state.qr);
+            assert.equal(await page.evaluate(type=>state.form.type===type && state.form.values.name==='تجربة' &&
+                state.form.values.url===location.origin && !state.showPass && state.sources.length===0,type),true);
+            if(type==='xtream'){
+                await page.evaluate(()=>saveForm(false));
+                await page.locator('#modal-btns .btn').nth(1).dispatchEvent('click');
+                await page.waitForFunction(()=>state.sources.length===1);
+                await reload();
+                assert.equal(await page.evaluate(()=>state.sources[0].pass==='sample'),true);
+                await Promise.all([page.waitForNavigation(),page.evaluate(()=>foxErasePersonal())]);
+                await ready();
+            } else await page.evaluate(()=>goHome());
+            console.log('PASS QR scan, encrypted receive and review', type);
+        }
+        await scan();
+        await page.evaluate(()=>closeQr());
+        assert.equal(await page.evaluate(()=>state.qr),false);
+        console.log('PASS cancel pairing');
         const names = () => page.evaluate(() => state.sources.map(s => s.name));
         await page.goto(origin + '/index.html');
         await ready();

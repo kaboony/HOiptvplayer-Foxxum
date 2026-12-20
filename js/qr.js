@@ -85,7 +85,11 @@ var QR = (function () {
 
     function build(ver, cw) {
         var size = ver * 4 + 17, m = [], fn = [], r, c;
-        for (r = 0; r < size; r++) { m.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+        for (r = 0; r < size; r++) {
+            m.push([]);
+            fn.push([]);
+            for (c = 0; c < size; c++) { m[r].push(false); fn[r].push(false); }
+        }
         function set(x, y, d) { m[y][x] = d; fn[y][x] = true; }
         for (i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
         function finder(cx, cy) {

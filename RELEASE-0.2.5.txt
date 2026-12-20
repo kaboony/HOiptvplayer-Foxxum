@@ -1,0 +1,4 @@
+HOiptvplayer Foxxum 0.2.5 Beta
+Sources menu > Add from phone, or Red in the source form.
+Scan with HOiptvplayer Connect, send Xtream or M3U, review on TV and choose storage.
+Requires Web Crypto AES-GCM and access to the existing Firebase pairing service.

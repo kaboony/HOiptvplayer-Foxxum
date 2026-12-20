@@ -379,50 +379,58 @@ function onFormKey(k) {
 }
 
 function closeQr() {
-    clearTimeout(state.qrTimer);
-    state.qrTok = (state.qrTok || 0) + 1;
     state.qr = false;
+    if (state.stopPairing) state.stopPairing();
+    state.stopPairing = null;
     $('qr').classList.add('hidden');
-}
-
-function applyRemote(msg) {
-    var f = state.form;
-    if (!f) return false;
-    var d = null;
-    try { d = JSON.parse(msg); } catch (e) { }
-    if (!d || typeof d !== 'object') {
-        var s = String(msg || '').trim();
-        var px = Validate.parseXtream(s);
-        if (px) d = { type: 'xtream', url: px.url, user: px.user, pass: px.pass };
-        else if (/^https?:\/\//i.test(s)) d = { type: 'm3u', url: s };
-        else return false;
-    }
-    if (TYPE_ORDER.indexOf(d.type) < 0) return false;
-    f.type = d.type;
-    f.step = 'fields';
-    f.err = null;
-    ['name', 'url', 'user', 'pass', 'mac', 'format', 'proxy'].forEach(function (k) {
-        if (typeof d[k] === 'string') f.values[k] = d[k].slice(0, 2048);
-    });
-    if (f.type === 'stalker' && !f.values.mac) f.values.mac = Stalker.makeMac();
-    if (f.type === 'xtream' && ['m3u8', 'ts'].indexOf(f.values.format) < 0) f.values.format = 'm3u8';
-    renderForm();
-    return true;
+    var canvas = $('qr-canvas');
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
 }
 
 function openQr() {
-    var tok = state.qrTok = (state.qrTok || 0) + 1;
+    var form = state.form;
+    if (!form || state.qr || state.loadingOn) return;
     state.qr = true;
-    function alive(){return state.qr && state.qrTok === tok;}
+    var canvas = $('qr-canvas');
+    canvas.style.display = 'none';
+    $('qr-url').textContent = PhoneLink.page;
+    $('qr-hint').textContent = hoL('جارٍ تجهيز رمز الاتصال…', 'Preparing secure pairing…');
+    $('qr').classList.remove('hidden');
+    function failed(reason) {
+        closeQr();
+        toast(reason === 'expired' ? hoL('انتهت صلاحية الرمز. افتح رمزًا جديدًا.', 'Code expired. Open a new code.') :
+            hoL('تعذّر الاتصال الآمن بالهاتف. حاول مجددًا أو استخدم الريموت.', 'Secure pairing failed. Retry or use the remote.'), true);
+    }
+    function receive(d) {
+        closeQr();
+        if (state.form !== form || state.screen !== 'form') return;
+        var type = d.type || 'xtream';
+        var url = d.url || d.server;
+        var user = d.user || d.username || '';
+        var pass = d.pass || d.password || '';
+        if (TYPE_ORDER.indexOf(type) < 0 || typeof url !== 'string' || !Validate.httpUrl(url).ok ||
+            (type === 'xtream' && (typeof user !== 'string' || !user || typeof pass !== 'string' || !pass))) {
+            toast(hoL('أرسل رابط M3U أو بيانات Xtream كاملة', 'Send an M3U URL or complete Xtream details'), true);
+            return;
+        }
+        form.type = type;
+        form.step = 'fields';
+        form.err = null;
+        form.values = {name:typeof d.name === 'string' ? d.name : '', url:url,
+            user:type === 'xtream' ? user : '', pass:type === 'xtream' ? pass : '',
+            format:d.format === 'ts' ? 'ts' : 'm3u8', mac:'', proxy:''};
+        state.showPass = false;
+        state.fi = formRows().length - 1;
+        state.fa = 0;
+        renderForm();
+        toast(hoL('تم الاستلام. راجع البيانات ثم اختر الحفظ.', 'Received from phone. Review and save.'));
+    }
     try {
-        var link = PhoneLink.start(function(d){
-            if (!alive()) return;
-            if (!applyRemote(JSON.stringify(d))) { closeQr(); toast('Invalid source', true); return; }
-            closeQr(); toast(t('Received from phone'));
-            if (state.form && !state.form.isNew) showModal({title:'Received from phone',name:state.form.values.name||state.form.values.url||'',opts:[['Add as new',''],['Replace',''],['Edit first','']],onPick:function(i){if(i===0)saveForm(true);else if(i===1)saveForm(false);}});
-        }, alive, function(){if(alive()){closeQr();toast('Pairing expired or unavailable. Try again.',true);}});
-        QR.draw($('qr-canvas'),link.url);
-        $('qr-url').textContent = link.url;
-        $('qr').classList.remove('hidden');
-    } catch(e){closeQr();toast('Secure pairing unavailable',true);}
+        state.stopPairing = PhoneLink.start(function (url) {
+            QR.draw(canvas, url);
+            canvas.style.display = 'inline-block';
+            $('qr-hint').textContent = hoL('امسح الرمز بالهاتف وأرسل بيانات المصدر خلال 10 دقائق. رجوع للإلغاء.',
+                'Scan and send your source within 10 minutes. Press Back to cancel.');
+        }, receive, failed);
+    } catch (e) { failed('unavailable'); }
 }
