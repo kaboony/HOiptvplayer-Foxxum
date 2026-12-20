@@ -1,5 +1,9 @@
-# HOiptvplayer Foxxum 0.2.5 Beta
+# HOiptvplayer Foxxum 0.2.6 Beta
 Port of the supplied HOiptvplayer Tizen 2.2.9 RC9 source, not a final release. Native HTML5 default; CE-HTML/OIPF and Smart Auto available; 1280 x 720; Chromium 39 target. Original HTML, icons, splash artwork, theme palettes, catalogs, source management, remote control, audio modules adapted for browser hosting (written Mushaf removed in 0.1.3). English default, Arabic selectable. Classic and Modern layouts use precompiled static CSS and flex fallbacks. CSS custom property-driven opacity controls, Samsung AVPlay, Stalker, backup/restore and YouTube are deferred. Original fonts and third-party player bundles are not distributed in this port. Quran recitations and radio retained; written Mushaf no longer included. The source notice from RC9 is retained for provenance. `compile-foxxum.cjs` optionally regenerates CSS with Node + postcss from the root directory; no build required to deploy.
+
+## 0.2.6 Beta — First playlist and home controls
+
+When no personal playlist is available, the QR opens after startup or removal of the last source. Press Back for manual entry. The source menu omits bundled samples. Home keeps account details above the cards and remote controls at the bottom.
 
 ## 0.2.5 Beta — Add from phone
 
@@ -19,7 +23,7 @@ New localStorage installations use the HOiptvplayer prefix. Existing storage nam
 
 Publish from the root of `main` with `git push origin main`. Keep `index.html`, `.nojekyll`, the CSS, scripts, images and sample media in their original paths to serve the release at the existing GitHub Pages address.
 
-On the TV, check the splash screen for 0.2.5 Beta. In Source Menu choose Engine test source to compare HTML5, CE-HTML and Auto Smart with the bundled recorded clips. Enter any authorized provider account directly on the TV.
+On the TV, check the splash screen for 0.2.6 Beta. Use an authorized source to compare HTML5, CE-HTML and Auto Smart.
 
 ## Important limitations
 GitHub Pages hosts only static files; no proxy or backend is included. Direct Xtream and M3U catalog requests need provider CORS permission and compatible HTTPS. HTTP sources may be blocked when the page is HTTPS; do not disable security or send credentials to an unknown relay. Data saved to localStorage/IndexedDB on the television is not encrypted; never use a shared device for sensitive credentials and never commit them to GitHub. HLS/TS video support already established on this TV for test assets; the actual provider streams and catalog are not verified. Some settings/visual effects and actual device performance remain untested. Browser automation was attempted but navigation was blocked by environment policy (ERR_BLOCKED_BY_ADMINISTRATOR). JavaScript was parsed against ES5 and package references checked; neither real television nor end-to-end browser execution was verified. Test demo, remote, source API, radio, Quran, storage, and laptop-off use before adoption. The source is not modified outside this package.

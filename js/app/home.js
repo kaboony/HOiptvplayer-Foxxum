@@ -1,6 +1,12 @@
 /* HOiptvplayer — Home screen (sources list) and source deletion. */
 'use strict';
 
+function offerFirstPlaylist() {
+    if (state.sources.length || state.screen !== 'hub' || state.modal || state.qr) return;
+    openForm(null);
+    openQr();
+}
+
 function homeTotal() { return state.sources.length + 5; }
 
 function renderHome() {
@@ -117,4 +123,5 @@ function deleteSource(s, authorized) {
     try{localStorage.removeItem('ho227.updated:'+s.id);}catch(e){}
     renderHome();
     toast(t('Source removed'));
+    offerFirstPlaylist();
 }

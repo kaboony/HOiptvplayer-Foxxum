@@ -1,7 +1,7 @@
 /* Foxxum 0.2.4: compatibility bridge for original RC9 app. */
 (function(){
  var root=document.documentElement;
- function theme(){var th=root.getAttribute('data-theme')||'midnightgold';if(!THEME_META[th])th='midnightgold';var l=document.getElementById('foxxum-theme'),url='css/foxxum/'+th+'.css?v=025';if(l.getAttribute('href')!==url)l.setAttribute('href',url);}
+ function theme(){var th=root.getAttribute('data-theme')||'midnightgold';if(!THEME_META[th])th='midnightgold';var l=document.getElementById('foxxum-theme'),url='css/foxxum/'+th+'.css?v=026';if(l.getAttribute('href')!==url)l.setAttribute('href',url);}
  var old=applyAppearance;applyAppearance=function(){old();theme();};theme();
  var defs=settingDefs;settingDefs=function(){return defs().filter(function(d){return ['overlayAlpha','cardAlpha','pageAlpha','userAgent','keepAwake','liveGrid'].indexOf(d.k)<0&&['pair','export','import'].indexOf(d.a)<0;});};
  openLink=function(){openForm(null);openQr();};linkInit=function(){};

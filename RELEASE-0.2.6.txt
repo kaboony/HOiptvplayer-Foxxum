@@ -1,0 +1,4 @@
+HOiptvplayer Foxxum 0.2.6 Beta
+Automatic QR on empty startup and after removing the last playlist.
+Built-in demo and engine test sources removed from menus and filtered on load.
+Remote hints anchored to the bottom of Classic and Modern home screens.

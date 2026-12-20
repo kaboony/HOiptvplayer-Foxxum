@@ -2,6 +2,14 @@
 'use strict';
 
 function loadSources(list) {
+    // A built-in entry may have been edited into a personal subscription.
+    var base = location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');
+    list = list.filter(function (src) {
+        if (src.type !== 'm3u') return true;
+        if (src.id === 'foxxum-demo-010') return src.url !== base + 'demo.m3u';
+        if (src.id === 'foxxum-demo-021') return src.url !== base + 'engine-test.m3u';
+        return true;
+    });
     try {
         if (false && !localStorage.getItem('ho2.migrated')) {
             var old = JSON.parse(localStorage.getItem('mdx_playlists') || '[]');
@@ -97,7 +105,7 @@ function ho227FinishStartup() {
     var ended=false;
     function finish(){if(ended)return;ended=true;hideSplash();
         if(!S.get("identityChosen")){setTimeout(hoRC2ChooseIdentity,610);return;}
-        if (link.fresh && !state.sources.length && state.screen === 'hub' && !state.modal && !state.qr) { setTimeout(function(){if(state.screen==='hub'&&!state.sources.length&&!state.modal&&!state.qr){openForm(null);}}, 620); }
+        offerFirstPlaylist();
     }
     window.ho227StartSplash(finish);
 }

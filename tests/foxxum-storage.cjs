@@ -48,10 +48,12 @@ async function run() {
         });
         await page.goto(origin + '/index.html');
         await ready();
-        async function scan() {
+        async function scan(automatic) {
             await page.locator('#splash').waitFor({state:'detached'});
-            await page.evaluate(() => openManage());
-            await page.getByText('Add from phone',{exact:true}).filter({visible:true}).first().dispatchEvent('click');
+            if (!automatic) {
+                await page.evaluate(() => openManage());
+                await page.getByText('Add from phone',{exact:true}).filter({visible:true}).first().dispatchEvent('click');
+            }
             const canvas = page.locator('#qr-canvas');
             await canvas.waitFor({state:'visible'});
             const png = await canvas.screenshot();
@@ -60,7 +62,7 @@ async function run() {
             return url;
         }
         for (const type of ['xtream','m3u']) {
-            const url = await scan();
+            const url = await scan(true);
             pairing.message = await page.evaluate(async ({url,type}) => {
                 const [topic,secret] = url.split('#')[1].split('.');
                 const bytes = Uint8Array.from(atob(secret.replace(/-/g,'+').replace(/_/g,'/')), x=>x.charCodeAt(0));
@@ -93,8 +95,13 @@ async function run() {
         const names = () => page.evaluate(() => state.sources.map(s => s.name));
         await page.goto(origin + '/index.html');
         await ready();
+        await page.locator('#qr-canvas').waitFor({state:'visible'});
+        await page.keyboard.press('Escape');
+        assert.equal(await page.evaluate(()=>!state.qr && state.screen==='form'),true);
         await submit('TV', 1);
         await reload();
+        await page.locator('#splash').waitFor({state:'detached'});
+        assert.equal(await page.evaluate(()=>!!state.qr),false);
         assert.deepEqual(await names(), ['TV']);
         assert.equal(await page.evaluate(() => state.sources[0].type === 'xtream' &&
             state.sources[0].user === 'fixture-user' && state.sources[0].pass === 'fixture-pass'), true);
@@ -160,6 +167,32 @@ async function run() {
         assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => /^ho228\./.test(k))), false);
         assert.equal(await page.evaluate(() => localStorage.getItem('unrelated.fixture')), 'keep');
         assert.equal(await page.evaluate(() => Store.get(HOBrand.mirror(SOURCES_KEY))), null);
+        await page.evaluate(() => localStorage.setItem(SOURCES_KEY,JSON.stringify([
+            {id:'foxxum-demo-010',type:'m3u',url:location.origin+'/demo.m3u'},
+            {id:'foxxum-demo-021',type:'m3u',url:location.origin+'/engine-test.m3u'}
+        ])));
+        await reload();
+        await page.locator('#qr-canvas').waitFor({state:'visible'});
+        assert.deepEqual(await names(),[]);
+        await page.evaluate(()=>{closeQr();goHome();S.set('animations',false);});
+        for (const identity of ['classic','modern']) {
+            for (const lang of ['en','ar']) {
+                await page.evaluate(({identity,lang})=>{
+                    S.set('identity',identity); S.set('lang',lang);
+                    hoRC2Identity(); applyAppearance(); renderHub();
+                },{identity,lang});
+                await page.waitForFunction(()=>document.getElementById('foxxum-theme').sheet);
+                const layout = await page.evaluate(()=>{
+                    const footer=document.querySelector('#hub footer');
+                    const cards=Array.from(document.querySelectorAll('#hub-list .tile'),x=>x.getBoundingClientRect());
+                    return [footer.getBoundingClientRect().bottom,footer.scrollWidth<=footer.clientWidth,
+                        Math.max(...cards.map(r=>r.bottom))<=footer.getBoundingClientRect().top,
+                        document.querySelector('#hub .topbar').getBoundingClientRect().bottom<=Math.min(...cards.map(r=>r.top))];
+                });
+                console.log(identity,lang,layout);
+                assert.deepEqual(layout,[720,true,true,true]);
+            }
+        }
         assert.deepEqual(errors, []);
         console.log('PASS radio, recitation and subscription erase with unrelated data preserved');
     } finally { await browser.close(); }

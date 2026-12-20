@@ -155,3 +155,19 @@ html[dir="rtl"][data-identity="modern"] .ctx-title,html[dir="rtl"][data-identity
 html #player-ui #reconnect.rc-fatal .rc-spin {animation:none!important;-webkit-animation:none!important;border-color:currentColor!important;}
 html #player-ui #reconnect.rc-fatal .rc-ring {display:none!important;}
 html #player-ui #reconnect.rc-fatal #rc-title {color:#fff!important;text-shadow:none!important;line-height:1.35!important;}
+
+/* The Modern card area is absolutely positioned, so anchor the remote hints independently. */
+html #hub > footer.hints {
+  position:absolute!important;
+  bottom:0!important;
+  left:0!important;
+  right:0!important;
+  height:52px!important;
+  box-sizing:border-box;
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:center;
+  justify-content:center;
+  z-index:3;
+}
+html[data-identity="classic"] #hub > .content {margin-bottom:52px!important;}
