@@ -171,3 +171,33 @@ html #hub > footer.hints {
   z-index:3;
 }
 html[data-identity="classic"] #hub > .content {margin-bottom:52px!important;}
+
+/* Touch-only screen and remote. */
+html.fox-touch {background:#080b10;}
+html.fox-touch body {position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;}
+.fox-touch #chlist,.fox-touch #guide,.fox-touch #info button,.fox-touch #player-ui .hints {pointer-events:auto;}
+#qr-cancel {display:none;}
+.fox-touch #qr-cancel {display:inline-block;margin-top:14px;padding:10px 32px;font-size:20px;border-radius:12px;}
+#touch-remote {position:fixed;bottom:8px;right:8px;z-index:10000;max-height:96%;overflow:auto;}
+#touch-remote.portrait {left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;}
+#touch-remote button,#touch-editor button {touch-action:manipulation;background:#222a35;color:white;border:1px solid #455263;border-radius:14px;font:600 18px Arial;height:46px;}
+#touch-remote>button {width:46px;float:right;background:rgba(17,24,35,.85);}
+#touch-remote.portrait>button {display:none;}
+#touch-remote>div {display:none;clear:both;flex-wrap:wrap;width:288px;max-width:100%;padding:8px;background:#101620;border-radius:20px;}
+#touch-remote.portrait>div,#touch-remote.expanded>div {display:flex;}
+#touch-remote.portrait>div {width:370px;margin:auto;}
+#touch-remote>div button {width:30%;margin:1.66%;}
+#touch-remote>div button:nth-child(n+13) {width:17%;margin:1.5%;font-size:24px;}
+#touch-remote .touch-ENTER,#touch-remote button:active,#touch-editor button[type=submit] {background:#e9c577;color:#101620;}
+#touch-remote .touch-RED {color:#ff6969;}
+#touch-remote .touch-GREEN {color:#54df94;}
+#touch-remote .touch-YELLOW {color:#ffdc55;}
+#touch-remote .touch-BLUE {color:#65adff;}
+#touch-editor {position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(8,11,16,.98);color:white;z-index:10001;padding:24px;font-size:18px;overflow:auto;}
+#touch-editor input {display:block;width:100%;height:48px;font-size:18px;margin:12px 0;padding:8px;background:#fff;color:#111;border-radius:8px;}
+#touch-editor button {width:46%;margin:1%;}
+.fox-touch #browse .body {flex-direction:row;}
+.fox-touch #groups {width:293px!important;max-height:none;}
+.fox-touch .content.narrow {width:820px;}
+.fox-touch .content.wide {width:960px;}
+.fox-touch #channel-list,.fox-touch #group-list {touch-action:none;}

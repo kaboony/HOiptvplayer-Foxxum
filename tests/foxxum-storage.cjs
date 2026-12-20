@@ -48,6 +48,7 @@ async function run() {
         });
         await page.goto(origin + '/index.html');
         await ready();
+        assert.equal(await page.locator('#touch-remote').count(),0);
         async function scan(automatic) {
             await page.locator('#splash').waitFor({state:'detached'});
             if (!automatic) {

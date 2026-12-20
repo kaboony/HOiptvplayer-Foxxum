@@ -1,0 +1,3 @@
+HOiptvplayer Foxxum 0.2.7 Beta
+Touch navigation, native text entry, list swipes and playback controls on the current device.
+Portrait remote below the picture, collapsible landscape controls. TV remote remains available.
